@@ -43,8 +43,8 @@ export class OrderViewModel extends ValidationModel {
     auto!: string; //АВТО
     @IsString({ message: "Поле код краски является обязательным" })
     codePaint!: string; //КОД КРАСКИ
-    @IsString({ message: "Поле цвет краски является обязательным" })
-    color!: string; //ЦВЕТ
+    // @IsString({ message: "Поле цвет краски является обязательным" })
+    color: string = ''; //ЦВЕТ
     // необязательное поле
     @IsOptional()
     @IsString({
