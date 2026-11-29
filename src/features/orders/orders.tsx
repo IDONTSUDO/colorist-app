@@ -109,6 +109,7 @@ export const Orders = observer(() => {
           "manufactureExcludedSteps",
           "drainExcludedNumbers",
           "readyAt",
+          "notes",
           "paintConsistency",
         ]}
         isEditable={false}
@@ -122,9 +123,7 @@ export const Orders = observer(() => {
                   orderTabsStore.open(el.id);
                   if (!isBackgroundOpen(e)) navigate(OrderPath + "/" + el.id);
                 }}
-                onAuxClick={(e) =>
-                  e.button === 1 && orderTabsStore.open(el.id)
-                }
+                onAuxClick={(e) => e.button === 1 && orderTabsStore.open(el.id)}
               />
             ),
           },
@@ -322,11 +321,23 @@ type StatusColor = { value: string; color: string; bg: string };
 
 const FINANCE_STATUSES: StatusColor[] = [
   { value: "Оплачено", color: "var(--tx-15803d)", bg: "var(--bg-dcfce7)" },
-  { value: "Ожидает оплаты", color: "var(--tx-b45309)", bg: "var(--bg-fef3c7)" },
+  {
+    value: "Ожидает оплаты",
+    color: "var(--tx-b45309)",
+    bg: "var(--bg-fef3c7)",
+  },
   { value: "Долг", color: "var(--tx-dc2626)", bg: "var(--bg-fff1f2)" },
   // старые значения
-  { value: "Ожидает расчета", color: "var(--tx-b45309)", bg: "var(--bg-fef3c7)" },
-  { value: "Расчет произошел", color: "var(--tx-15803d)", bg: "var(--bg-dcfce7)" },
+  {
+    value: "Ожидает расчета",
+    color: "var(--tx-b45309)",
+    bg: "var(--bg-fef3c7)",
+  },
+  {
+    value: "Расчет произошел",
+    color: "var(--tx-15803d)",
+    bg: "var(--bg-dcfce7)",
+  },
 ];
 
 // цветной бейдж статуса: точка + подпись на подложке своего цвета

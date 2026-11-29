@@ -154,60 +154,86 @@ export const OrderDetails: React.FC<{ store: OrderStore }> = observer(
               />
             )}
           </Card>
-          <Card title="Производство" style={{ gridColumn: "1 / -1" }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-                gap: 24,
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <label style={labelStyle}>Статус</label>
-                <Segmented
-                  options={STATUSES}
-                  value={vm.statusOrder}
-                  onChange={(value) => store.updateOrderStatus(value)}
-                />
-                {vm.readyAt ? (
-                  <div style={{ fontSize: 13, color: "var(--tx-15803d)" }}>
-                    Готов {new Date(vm.readyAt).toLocaleString()}
-                  </div>
-                ) : (
-                  <></>
-                )}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <label style={labelStyle}>
-                  Тип краски{" "}
-                  <span
-                    style={{
-                      textTransform: "none",
-                      fontWeight: 400,
-                      color: "var(--tx-94a3b8)",
-                      letterSpacing: 0,
+          <div style={{ display: "grid", gap: 20, minWidth: 0 }}>
+            <Card title="Производство">
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                  gap: 24,
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <label style={labelStyle}>Статус</label>
+                  <Segmented
+                    options={STATUSES}
+                    value={vm.statusOrder}
+                    onChange={(value) => store.updateOrderStatus(value)}
+                  />
+                  {vm.readyAt ? (
+                    <div style={{ fontSize: 13, color: "var(--tx-15803d)" }}>
+                      Готов {new Date(vm.readyAt).toLocaleString()}
+                    </div>
+                  ) : (
+                    <></>
+                  )}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <label style={labelStyle}>
+                    Тип краски{" "}
+                    <span
+                      style={{
+                        textTransform: "none",
+                        fontWeight: 400,
+                        color: "var(--tx-94a3b8)",
+                        letterSpacing: 0,
+                      }}
+                    >
+                      необязательно
+                    </span>
+                  </label>
+                  <Segmented
+                    options={PAINT_CONSISTENCY_OPTIONS.map((value) => ({
+                      value,
+                    }))}
+                    value={vm.paintConsistency}
+                    onChange={(value) => {
+                      // повторное нажатие снимает выбор — поле необязательное
+                      store.updateForm({
+                        paintConsistency:
+                          vm.paintConsistency === value ? null : value,
+                      });
+                      store.updateOrder();
                     }}
-                  >
-                    необязательно
-                  </span>
-                </label>
-                <Segmented
-                  options={PAINT_CONSISTENCY_OPTIONS.map((value) => ({
-                    value,
-                  }))}
-                  value={vm.paintConsistency}
-                  onChange={(value) => {
-                    // повторное нажатие снимает выбор — поле необязательное
-                    store.updateForm({
-                      paintConsistency:
-                        vm.paintConsistency === value ? null : value,
-                    });
-                    store.updateOrder();
-                  }}
-                />
+                  />
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+            <label style={{ display: "grid", gap: 8, paddingInline: 24 }}>
+              <span style={labelStyle}>Примечания</span>
+              <textarea
+                name="notes"
+                rows={3}
+                value={vm.notes ?? ""}
+                onChange={(event) => {
+                  store.updateForm({ notes: event.currentTarget.value });
+                  store.updateOrder();
+                }}
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  resize: "vertical",
+                  padding: "10px 12px",
+                  font: "inherit",
+                  fontSize: 15,
+                  border: "1px solid var(--bd-cbd5e1)",
+                  borderRadius: 6,
+                  backgroundColor: "var(--bg-ffffff)",
+                  color: "var(--tx-1a202c)",
+                }}
+              />
+            </label>
+          </div>
         </div>
         <div
           style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}

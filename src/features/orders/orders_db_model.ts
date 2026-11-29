@@ -69,6 +69,7 @@ export class OrderViewModel extends ValidationModel {
     drainExcludedNumbers?: number[] = [];
     // тип краски: «Готовая» / «Густая», необязательно (без индекса, см. readyAt)
     paintConsistency?: string | null = null;
+    notes = "";
     orderProcess?: string;
     recipeJSON?: string;
     recipe?: RecipesViewModel;
