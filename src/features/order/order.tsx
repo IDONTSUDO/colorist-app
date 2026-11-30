@@ -694,7 +694,8 @@ const OrderScreen = observer(() => {
                                           </div>
                                         </>
                                       ))}
-                                    <SpacerRows
+                                    <EmptyComponentRows
+                                      columns={2}
                                       count={
                                         maxComponentRows(store) -
                                         store.getComponentsReceptUniq().length
@@ -840,7 +841,8 @@ const OrderScreen = observer(() => {
                                                         </>
                                                       ),
                                                     )}
-                                                    <SpacerRows
+                                                    <EmptyComponentRows
+                                                      columns={2}
                                                       count={
                                                         maxComponentRows(
                                                           store,
@@ -1141,7 +1143,8 @@ const OrderScreen = observer(() => {
                                                           </>
                                                         ),
                                                       )}
-                                                      <SpacerRows
+                                                      <EmptyComponentRows
+                                                        columns={1}
                                                         count={
                                                           maxComponentRows(
                                                             store,
@@ -2012,20 +2015,17 @@ const maxComponentRows = (store: OrderStore) =>
     ...store.componentsAddInRecept.slice(1).map((el) => el.balance.length),
   );
 
-// невидимые строки той же высоты, что строка компонента: короткие колонки
-// добиваются до самой длинной, чтобы итоги и таблицы сливов шли по одной линии
-const SpacerRows: React.FC<{ count: number }> = ({ count }) =>
-  count > 0 ? (
-    <div style={{ visibility: "hidden" }} aria-hidden>
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} style={{ ...cellBox, border: "1px solid", width: 60 }}>
-          0
-        </div>
+const EmptyComponentRows: React.FC<{ count: number; columns: number }> = ({
+  count,
+  columns,
+}) =>
+  Array.from({ length: count }, (_, row) => (
+    <div key={row} style={{ display: "flex" }} aria-hidden>
+      {Array.from({ length: columns }, (_, column) => (
+        <div key={column} style={{ ...cellBox, border: "1px solid", width: 60 }} />
       ))}
     </div>
-  ) : (
-    <></>
-  );
+  ));
 
 // таблица «общий расход пигментов» под столбцом «компоненты»
 const ComponentsUsageTable: React.FC<{ store: OrderStore }> = observer(
