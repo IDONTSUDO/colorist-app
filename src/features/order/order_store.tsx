@@ -645,43 +645,67 @@ export class OrderStore extends FormState<OrderViewModel> {
     // изменение веса по номеру компонента, которое надо внести в следующий отпыл
     let changes = new Map<string, number>([[paint.privateNumber, delta]]);
     for (let k = index + 1; k < steps.length && changes.size > 0; k++) {
-      const next = steps[k];
-      const before = next.getRemainders(this);
-      next.balance = next.balance.map((p) => {
-        const d = changes.get(p.privateNumber);
-        if (d === undefined) return p;
-        const c = plainToInstance(
-          PaintComponentViewModel,
-          JSON.parse(JSON.stringify(p)),
-        );
-        const w = Math.max((c.weightCalcRecept ?? 0) + d, 0);
-        c.weightCalcRecept = w;
-        c.weight = w;
-        return c;
-      });
-      const after = next.getRemainders(this);
-      changes = new Map();
-      next.balance.forEach((p, i) => {
-        const d = Number(((after[i] ?? 0) - (before[i] ?? 0)).toFixed(4));
-        if (d !== 0) changes.set(p.privateNumber, d);
-      });
+      const before = this.applyComponentWeightChanges(steps[k], changes);
+      changes = this.getRemainderChanges(steps[k], before, 4);
     }
     // historyVersion не трогаем: он пересоздаёт колонки, и поле теряет фокус
     this.updateOrder();
   };
+  private applyComponentWeightChanges(
+    step: OrderMapper,
+    changes: ReadonlyMap<string, number>,
+  ): number[] {
+    const before = step.getRemainders(this);
+    step.balance = step.balance.map((paint) => {
+      const delta = changes.get(paint.privateNumber);
+      if (delta === undefined) return paint;
+      const copy = plainToInstance(
+        PaintComponentViewModel,
+        JSON.parse(JSON.stringify(paint)),
+      );
+      copy.weightCalcRecept = Math.max((copy.weightCalcRecept ?? 0) + delta, 0);
+      copy.weight = copy.weightCalcRecept;
+      return copy;
+    });
+    return before;
+  }
+  private getRemainderChanges(
+    step: OrderMapper,
+    before: number[],
+    precision?: number,
+  ): Map<string, number> {
+    const after = step.getRemainders(this);
+    const changes = new Map<string, number>();
+    step.balance.forEach((paint, i) => {
+      const delta = after[i] - before[i];
+      const change = precision === undefined ? delta : Number(delta.toFixed(precision));
+      if (change !== 0) changes.set(paint.privateNumber, change);
+    });
+    return changes;
+  }
   updateDust = (value: string, index: number): void => {
     const n = Number(value);
     // "55." во время ввода — валидно (Number даст 55); 0 тоже допустим
-    if (value.trim() === "" || isNaN(n) || n < 0) {
+    if (value.trim() === "" || !Number.isFinite(n) || n < 0) {
       return;
     }
-    this.componentsAddInRecept.atR(index).map((el) => {
-      // остаток взвесили заново — в банке распылялось уже всё, включая
-      // компоненты, добавленные после прошлого взвешивания
-      if (el.dust !== value) el.unsprayed = undefined;
-      el.dust = value;
-      this.updateOrder();
-    });
+    const steps = this.componentsAddInRecept;
+    const step = steps[index];
+    if (step === undefined || step.dust === value) return;
+    const before = step.getRemainders(this);
+    // При новом взвешивании учитываем компоненты, добавленные после прошлого.
+    step.unsprayed = undefined;
+    step.dust = value;
+
+    const changesByStep = new Map([[index, this.getRemainderChanges(step, before)]]);
+    for (let i = index + 1; i < steps.length; i++) {
+      const next = steps[i];
+      const changes = changesByStep.get(next.fromDrain ?? i - 1);
+      if (!changes?.size) continue;
+      const previousRemainders = this.applyComponentWeightChanges(next, changes);
+      changesByStep.set(i, this.getRemainderChanges(next, previousRemainders));
+    }
+    this.updateOrder();
   };
   addAdditive = (el: PaintComponentViewModel, text: string, index: number) => {
     this.additiveComponents.atR(index).fold(

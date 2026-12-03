@@ -1754,7 +1754,6 @@ const Dust: React.FC<{
   index: number;
   ele: OrderMapper;
 }> = observer(({ store, index, ele }) => {
-  // вес остатка правим только у последнего отпыла
   const isLast = index === store.componentsAddInRecept.length - 1;
   // вводим вес остатка вместе с тарой (как на весах), а храним без тары
   const tare = store.weightContainers || 0;
@@ -1766,13 +1765,8 @@ const Dust: React.FC<{
           ? Number(ele.dust) + tare
           : undefined
       }
-      placeholder={isLast ? "..." : ""}
-      disabled={!isLast}
-      title={
-        isLast
-          ? undefined
-          : "Вес остатка редактируется только на последнем отпыле"
-      }
+      placeholder="..."
+      commitOnBlur={!isLast}
       onChange={(text) => {
         const gross = Number(text);
         if (text.trim() === "" || isNaN(gross)) return;
@@ -2236,10 +2230,13 @@ const DrainCell: React.FC<{
   title?: string;
   placeholder?: string;
   disabled?: boolean;
-}> = observer(({ value, onChange, style, title, placeholder, disabled }) => {
+  commitOnBlur?: boolean;
+}> = observer(function DrainCell({
+  value, onChange, style, title, placeholder, disabled, commitOnBlur,
+}) {
   const [text, setText] = useState<string | null>(null);
-  const shown =
-    text ?? (value !== undefined ? String(value.shortToDecimalPlaces(2)) : "");
+  const formatted = value !== undefined ? String(value.shortToDecimalPlaces(2)) : "";
+  const shown = text ?? formatted;
   return (
     <input
       title={title}
@@ -2248,14 +2245,17 @@ const DrainCell: React.FC<{
       inputMode="decimal"
       disabled={disabled}
       onFocus={() => setText(shown)}
-      onBlur={() => setText(null)}
+      onBlur={() => {
+        if (commitOnBlur && text !== null && text !== formatted) onChange(text);
+        setText(null);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
       }}
       onChange={(event) => {
         const v = sanitizeDecimal(event.target.value);
         setText(v);
-        onChange(v);
+        if (!commitOnBlur) onChange(v);
       }}
       style={{
         ...style,
