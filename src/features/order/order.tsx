@@ -1,3 +1,4 @@
+import { StartFrom } from "./start_from";
 import { ExcelCompare } from "./excel_compare";
 import { observer } from "mobx-react-lite";
 import { useStore } from "../../core/helper/use_store";
@@ -291,7 +292,7 @@ const OrderScreen = observer(() => {
             }
             right={
               <>
-                <div style={{ display: "flex", width: "max-content" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", rowGap: 6, justifyContent: "flex-end" }}>
                   <HistoryButton
                     text="↶ Отменить"
                     title="Отменить (Cmd/Ctrl+Z)"
@@ -466,6 +467,7 @@ const OrderScreen = observer(() => {
                         выбрать слив
                       </div>
                       <ExcelCompare store={store} />
+                      <StartFrom store={store} />
                       {/* <Button
                         text="выбрать рецепт"
                         color={

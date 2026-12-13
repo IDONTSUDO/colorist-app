@@ -95,7 +95,8 @@ export const Menu: React.FC<{
           style={{
             display: hideRight ? "none" : undefined,
             // backgroundColor: "#000000",
-            height: 50,
+            minHeight: 50,
+            paddingBlock: 4,
             flexShrink: 0,
             alignContent: "center",
             paddingLeft: 10,

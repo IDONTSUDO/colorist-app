@@ -240,6 +240,46 @@ export class OrderStore extends FormState<OrderViewModel> {
   getCostComponentsManufacturePrice() {
     return calculateManufactureCost(this.componentsAddInRecept);
   }
+  startingComponents = (index: number, kind: "spray" | "drain") => {
+    const source = this.componentsAddInRecept[index];
+    if (index < 1 || !source || (kind === "drain" && !source.drainWeight)) return [];
+    const drain = kind === "drain" ? source.getDrain() : undefined;
+    return source.balance.flatMap((paint, i) => {
+      const weight = drain ? drain[i].weight : paint.weightCalcRecept;
+      if (!weight || weight <= 0 || !Number.isFinite(weight)) return [];
+      return [{ ...paint, weight, weightCalcRecept: weight }];
+    });
+  };
+
+  startFrom = (index: number, kind: "spray" | "drain") => {
+    const paints = this.startingComponents(index, kind);
+    if (!paints.length) return;
+
+    // Отдельные копии для стандарта и редактируемого первого отпыла.
+    const copy = () => plainToInstance(PaintComponentViewModel, paints);
+    const makeStep = () => {
+      const balance = copy();
+      const step = new OrderMapper(balance[0], balance);
+      step.isAdding = false;
+      return step;
+    };
+    this.commitHistory();
+    this.componentsAddInRecept = [makeStep(), makeStep()];
+    this.addingComponentsTable = copy();
+    this.selectReceptPaintFinal = [];
+    this.selectReceptIndex = undefined;
+    this.selectReceptWeight = undefined;
+    this.selectReceptMode = SelectReceptMode.one;
+    this.orderMode = OrderMode.none;
+    this.isDrainSelectMode = false;
+    this.isNeedSaveButton = false;
+    this.viewModel.manufactureExcludedSteps = [];
+    this.viewModel.drainExcludedNumbers = [];
+    this.historyVersion += 1;
+    this.commitHistory();
+    return this.saveOrder();
+  };
+
   recalculate = () => {
     // if()
     const newComponents: PaintComponentViewModel[] = [];
@@ -841,6 +881,10 @@ export class OrderStore extends FormState<OrderViewModel> {
       selectReceptWeight: this.selectReceptWeight ?? null,
       selectReceptPaintFinal: this.selectReceptPaintFinal,
       weightContainers: this.weightContainers,
+      manufactureExcludedSteps: this.viewModel.manufactureExcludedSteps?.length
+        ? this.viewModel.manufactureExcludedSteps : undefined,
+      drainExcludedNumbers: this.viewModel.drainExcludedNumbers?.length
+        ? this.viewModel.drainExcludedNumbers : undefined,
     });
 
   private scheduleHistoryCommit = () => {
@@ -876,6 +920,8 @@ export class OrderStore extends FormState<OrderViewModel> {
       (el) => plainToClass(PaintComponentViewModel, el),
     );
     this.weightContainers = s.weightContainers;
+    this.viewModel.manufactureExcludedSteps = s.manufactureExcludedSteps ?? [];
+    this.viewModel.drainExcludedNumbers = s.drainExcludedNumbers ?? [];
     this.restorePendingAdding();
     this.historyVersion += 1;
     await this.saveOrder();
