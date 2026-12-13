@@ -277,6 +277,13 @@ export class OrderStore extends FormState<OrderViewModel> {
 
   isNeedSaveButton = false;
 
+  private restorePendingAdding() {
+    const last = this.componentsAddInRecept.at(-1);
+    this.isNeedSaveButton = !!last?.addingComponents.some(
+      (c, i) => (c?.weight ?? 0) !== (last.includedAdding?.[i] ?? 0),
+    );
+  }
+
   insertReceptFromClickBoard = async () => {
     const buff = await navigator.clipboard.readText();
     if (buff === "" && !isValidJson(buff)) {
@@ -869,7 +876,7 @@ export class OrderStore extends FormState<OrderViewModel> {
       (el) => plainToClass(PaintComponentViewModel, el),
     );
     this.weightContainers = s.weightContainers;
-    this.isNeedSaveButton = false;
+    this.restorePendingAdding();
     this.historyVersion += 1;
     await this.saveOrder();
   };
@@ -978,6 +985,7 @@ export class OrderStore extends FormState<OrderViewModel> {
       ).map((el) => plainToClass(OrderMapper, el)) as any;
     }
 
+    this.restorePendingAdding();
     if (this.viewModel.selectReceptPaintFinal !== undefined) {
       this.selectReceptPaintFinal = (
         JSON.parse(this.viewModel.selectReceptPaintFinal) as any[]
@@ -1212,27 +1220,42 @@ export class OrderStore extends FormState<OrderViewModel> {
     }
     c.weightCalcRecept = c.weight;
 
-    // компонент всегда кладём в последний отпыл (вес комп. + «добавка»),
-    // новый отпыл не создаём
-    const lastStep = this.componentsAddInRecept.at(-1);
-    const isMergeIntoLast = lastStep !== undefined;
+    const last = this.componentsAddInRecept.at(-1);
+    if (last) {
+      // В текущем отпыле нужна только строка для ввода добавки.
+      // Сам вес попадёт в следующий отпыл при recalculate().
+      let row = last.balance.findIndex(el => el.privateNumber === c.privateNumber);
+      if (row === -1) {
+        const paint = plainToClass(PaintComponentViewModel, c);
+        paint.weight = 0;
+        paint.weightCalcRecept = 0;
+        row = last.balance.length;
+        if (last.hasDrainOverrides()) {
+          last.drainComponents!.push(0);
+          last.drainEdited?.push(false);
+        }
+        last.balance.push(paint);
+      }
+      const adding = last.balance.map(
+        (_, i) => last.addingComponents[i] ?? new PaintComponentViewModel(),
+      );
+      const addition = plainToClass(PaintComponentViewModel, last.balance[row]);
+      addition.weight = Number(
+        ((adding[row]?.weight ?? 0) + Number(addWeight)).toFixed(2),
+      );
+      addition.weightCalcRecept = addition.weight;
+      adding[row] = addition;
+      last.addingComponents = adding;
+      this.isNeedSaveButton = true;
+      this.historyVersion += 1;
+      this.components = [];
+      this.closeComponentsModal();
+      this.updateOrder();
+      return;
+    }
 
-    let oldPaintComponentViewModels = JSON.parse(
-      JSON.stringify(
-        this.componentsAddInRecept.length === 0
-          ? this.componentsNewRecept
-          : this.componentsAddInRecept.at(this.componentsAddInRecept.length - 1)
-              ?.balance,
-      ),
-    ) as PaintComponentViewModel[];
-
-    let paintComponentViewModels = JSON.parse(
-      JSON.stringify(
-        this.componentsAddInRecept.length === 0
-          ? this.componentsNewRecept
-          : this.componentsAddInRecept.at(this.componentsAddInRecept.length - 1)
-              ?.balance,
-      ),
+    const paintComponentViewModels = JSON.parse(
+      JSON.stringify(this.componentsNewRecept),
     ) as PaintComponentViewModel[];
 
     paintComponentViewModels
@@ -1264,82 +1287,6 @@ export class OrderStore extends FormState<OrderViewModel> {
           paintComponentViewModels.add(c);
         },
       );
-    const dust = Number(
-      this.componentsAddInRecept.at(this.componentsAddInRecept.length - 1)
-        ?.dust,
-    );
-    if (isMergeIntoLast) {
-      // добавленный вес сразу входит в вес компонентов последнего отпыла
-      // и показывается в его «добавке» (addingComponents идёт по индексам
-      // balance); в includedAdding помечаем, что эта добавка уже учтена
-      const step = lastStep!;
-      const w = Number(addWeight);
-      let row = step.balance.findIndex(
-        (el) => el.privateNumber === c.privateNumber,
-      );
-      if (row === -1) {
-        const p = plainToClass(PaintComponentViewModel, c);
-        p.weight = 0;
-        p.weightCalcRecept = 0;
-        step.balance.push(p);
-        row = step.balance.length - 1;
-      }
-      const target = step.balance[row];
-      target.weightCalcRecept = Number(
-        ((target.weightCalcRecept ?? 0) + w).toFixed(2),
-      );
-      target.weight = target.weightCalcRecept;
-      const adding = step.balance.map(
-        (_, i) => step.addingComponents[i] ?? new PaintComponentViewModel(),
-      );
-      const a = plainToClass(
-        PaintComponentViewModel,
-        JSON.parse(JSON.stringify(target)),
-      );
-      a.weight = Number(((adding[row]?.weight ?? 0) + w).toFixed(2));
-      adding[row] = a;
-      step.addingComponents = adding;
-      const included = step.balance.map((_, i) => step.includedAdding?.[i] ?? 0);
-      included[row] = Number((included[row] + w).toFixed(2));
-      step.includedAdding = included;
-      // остаток уже взвешен — значит, отпыл был до добавления: компонент
-      // не распылялся. Он тоже в банке, поэтому вес остатка растёт на
-      // столько же и «отпыл расход» не меняется
-      if (step.dust !== undefined && step.dust.trim() !== "") {
-        const d = Number(step.dust);
-        if (!isNaN(d)) {
-          step.dust = String(Number((d + w).toFixed(2)));
-          const unsprayed = step.balance.map(
-            (_, i) => step.unsprayed?.[i] ?? 0,
-          );
-          unsprayed[row] = Number((unsprayed[row] + w).toFixed(2));
-          step.unsprayed = unsprayed;
-        }
-      }
-      this.isNeedSaveButton = true;
-      this.historyVersion += 1;
-      this.components = [];
-      this.closeComponentsModal();
-      this.updateOrder();
-      return;
-    }
-    if (!isNaN(dust)) {
-      paintComponentViewModels.forEach((el) => {
-        if (el.privateNumber === c.privateNumber) {
-          return;
-        }
-        if (el.weightCalcRecept === undefined) {
-          el.weightCalcRecept = 1;
-        }
-
-        el.weightCalcRecept =
-          (el.weightCalcRecept /
-            oldPaintComponentViewModels.reduce((acc, el) => {
-              return acc + (el.weightCalcRecept ?? 1);
-            }, 0)) *
-          dust;
-      });
-    }
     c.weight = addWeight;
     const step = new OrderMapper(c, paintComponentViewModels);
     step.isAdding = true;

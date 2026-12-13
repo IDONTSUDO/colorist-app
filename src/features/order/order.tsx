@@ -1848,7 +1848,6 @@ const PaintMapper: React.FC<{
             event.preventDefault();
             if (orderMapper.addingComponents.length !== 0) {
               store.recalculate();
-              store.isNeedSaveButton = false;
             }
             // todo
           }
