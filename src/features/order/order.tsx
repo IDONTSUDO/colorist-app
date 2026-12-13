@@ -940,6 +940,25 @@ const OrderScreen = observer(() => {
                                                     >
                                                       <div>
                                                         <HintPopover
+                                                          title="Общий вес"
+                                                          content="Вес компонентов этого отпыла плюс вес тары."
+                                                        >
+                                                          <div
+                                                            style={{
+                                                              ...cellBox,
+                                                              width: 60,
+                                                              border: "1px solid",
+                                                              fontSize: 9,
+                                                              backgroundColor:
+                                                                store.selectReceptIndex === index
+                                                                  ? "var(--bg-d0ff49)"
+                                                                  : "",
+                                                            }}
+                                                          >
+                                                            общий вес
+                                                          </div>
+                                                        </HintPopover>
+                                                        <HintPopover
                                                           title="Вес остатка"
                                                           content={
                                                             <>
@@ -1016,6 +1035,18 @@ const OrderScreen = observer(() => {
                                                         </HintPopover>
                                                       </div>
                                                       <div>
+                                                        <div
+                                                          style={{
+                                                            ...cellBox,
+                                                            width: 60,
+                                                            border: "1px solid var(--bd-black)",
+                                                          }}
+                                                        >
+                                                          {(
+                                                            orderMapper.getCommonW() +
+                                                            (store.weightContainers || 0)
+                                                          ).shortToDecimalPlaces(2)}
+                                                        </div>
                                                         <Dust
                                                           store={store}
                                                           ele={orderMapper}
@@ -2038,13 +2069,8 @@ const ComponentsUsageTable: React.FC<{ store: OrderStore }> = observer(
     };
     return (
       <>
-        {/* невидимые строки той же высоты, что итоги/«вес остатка»/«отпыл расх»
-            в колонках рецептов — чтобы таблица стояла на уровне таблиц сливов */}
-        <div style={{ visibility: "hidden" }} aria-hidden>
-          <div style={{ ...cellBox, border: "1px solid", width: 60 }}>0</div>
-          <div style={{ ...cellBox, border: "1px solid", width: 60 }} />
-          <div style={{ ...cellBox, border: "1px solid", width: 60 }} />
-        </div>
+        {/* Итоги, общий вес, вес остатка и расход над таблицами сливов */}
+        <div aria-hidden style={{ height: 4 * CELL_H }} />
         <div style={{ marginTop: 10 }}>
           <div
             style={{
