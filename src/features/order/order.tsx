@@ -1,3 +1,4 @@
+import { ExcelCompare } from "./excel_compare";
 import { observer } from "mobx-react-lite";
 import { useStore } from "../../core/helper/use_store";
 import { OrderMapper, OrderMode, OrderStore } from "./order_store";
@@ -464,6 +465,7 @@ const OrderScreen = observer(() => {
                       >
                         выбрать слив
                       </div>
+                      <ExcelCompare store={store} />
                       {/* <Button
                         text="выбрать рецепт"
                         color={
