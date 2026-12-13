@@ -85,6 +85,29 @@ export const Orders = observer(() => {
           ),
         }}
         pageName="Заказы"
+        pageActions={
+          <>
+            <select
+              aria-label="Порядок заказов по дате создания"
+              value={store.newestFirst ? "newest" : "oldest"}
+              onChange={e => store.setNewestFirst(e.target.value === "newest")}
+              style={{
+                padding: "8px 12px", borderRadius: 6, fontSize: 14,
+                border: "1px solid var(--bd-oklch-92-9-0-013-255-508)",
+                background: "var(--bg-rgb-240-242-245)",
+                color: "var(--tx-rgb-74-85-104)", cursor: "pointer",
+              }}
+            >
+              <option value="newest">Сначала новые</option>
+              <option value="oldest">Сначала старые</option>
+            </select>
+            {store.filteredOrders && (
+              <button type="button" onClick={() => store.showOrders()}>
+                Все заказы
+              </button>
+            )}
+          </>
+        }
         missingKey={[
           "id",
           "theVolumeOfPainTheCustomerWant",

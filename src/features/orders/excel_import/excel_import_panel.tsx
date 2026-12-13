@@ -1,7 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { useRef } from "react";
 import { Button, ButtonType } from "../../../core/ui/button/Button";
-import { SelectV2 } from "../../../core/ui/select/select_v2";
+import { Select } from "antd";
 import type { OrdersStore } from "../orders_store";
 import { componentKey } from "./excel_order_import";
 
@@ -42,6 +42,7 @@ export const ExcelImportPanel: React.FC<{ store: OrdersStore }> = observer(({ st
   const order = store.excelOrder;
   const missing = store.excelMissingComponents();
   const sheetNames = store.excelSheets.map((s) => s.sheetName);
+  const names = new Set(sheetNames.map(name => name.toLowerCase()));
 
   return (
     <div style={{ marginBottom: 12 }}>
@@ -76,11 +77,23 @@ export const ExcelImportPanel: React.FC<{ store: OrdersStore }> = observer(({ st
 
       {sheetNames.length > 1 && (
         <div style={{ marginTop: 8 }}>
-          <SelectV2
-            label={`Лист (${sheetNames.length})`}
-            options={sheetNames}
-            currentValue={store.excelSheetName}
-            onChange={(name) => store.selectExcelSheet(name)}
+          <label style={{ display: "block", marginBottom: 6, fontSize: 13 }}>
+            Лист Excel ({sheetNames.length}) · Введите номер и нажмите Enter или выберите из списка
+          </label>
+          <Select<string>
+            aria-label="Номер листа Excel"
+            showSearch
+            size="large"
+            style={{ width: "100%" }}
+            value={store.excelSheetName}
+            options={sheetNames.map(value => ({ value, label: value }))}
+            filterOption={(input, option) => {
+              const query = input.trim().toLowerCase();
+              const name = String(option?.value ?? "").toLowerCase();
+              return names.has(query) ? name === query : name.startsWith(query);
+            }}
+            notFoundContent="Лист не найден"
+            onChange={name => store.selectExcelSheet(name)}
           />
         </div>
       )}

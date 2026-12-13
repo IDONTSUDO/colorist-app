@@ -47,6 +47,7 @@ export const CrudPage: React.FC<{
   // эти колонки идут первыми в указанном порядке, остальные — после них
   columnsOrder?: string[];
   pageName?: string;
+  pageActions?: React.ReactNode;
   instanceModel?: object;
   isEditable?: boolean;
   editableComponent?: React.ReactNode;
@@ -78,6 +79,7 @@ export const CrudPage: React.FC<{
     instanceModel,
     isNeedDelete,
     pageName,
+    pageActions,
     mappedColumns,
     modalStyle,
     replacedJSXColumns,
@@ -229,7 +231,10 @@ export const CrudPage: React.FC<{
           }}
         >
           <div style={{ height: 10 }} />
-          <TextV2 style={{ fontSize: "1.5rem" }} text={pageName ?? ""} />
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <TextV2 style={{ fontSize: "1.5rem" }} text={pageName ?? ""} />
+            {pageActions}
+          </div>
           <div style={{ height: 10 }} />
 
           {isNeedTable ? (

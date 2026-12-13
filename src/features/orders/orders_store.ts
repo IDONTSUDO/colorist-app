@@ -2,7 +2,8 @@ import makeAutoObservable from "mobx-store-inheritance";
 import { CrudFormLocalDbStore, } from "../../core/store/base_store";
 import { message } from "antd";
 import { OrderViewModel, applyOrderStatus } from "./orders_db_model";
-import { OrdersDbRepository } from "./orders_db_repository";
+import { Result } from "../../core/helper/result";
+import { OrdersDbRepository, orderDate } from "./orders_db_repository";
 import { ClientsDbRepository } from "../clients/clients_db_repository";
 import type { ClientViewModel } from "../clients/clients_db_model";
 import { CarsDbRepository } from "../cars/cars_db_repository";
@@ -262,47 +263,67 @@ export class OrdersStore extends CrudFormLocalDbStore<
   };
 
   searchDateRange?: [Date, Date];
-  // createdAt — timestamp, текстовый поиск по нему не работает: ищем по периоду
-  private baseFindButton = this.onClickFindButton;
-  onClickFindButton = async (): Promise<void> => {
-    if (this.searchByField === "auto") {
-      return this.findByAuto();
-    }
-    if (this.searchByField !== "createdAt") {
-      return this.baseFindButton();
-    }
-    if (this.searchDateRange === undefined) {
-      message.error("Выберите период");
-      return;
-    }
-    const [from, to] = this.searchDateRange;
-    const orders = await this.repository.getOrdersInPeriod(from, to);
-    if (this.page !== undefined) {
-      this.page.data = orders;
+  newestFirst = localStorage.getItem("orders.sort") === "newest";
+  filteredOrders?: (order: OrderViewModel) => boolean = undefined;
+
+  setNewestFirst = (value: boolean) => {
+    this.newestFirst = value;
+    localStorage.setItem("orders.sort", value ? "newest" : "oldest");
+    return this.page ? this.selectPage(1) : this.initCrud();
+  };
+
+  read: OrdersDbRepository["getPage"] = async () => {
+    try {
+      return Result.ok(await this.repository.getOrderedPage(
+        this.page?.currentPage ?? 1, this.newestFirst, this.filteredOrders,
+      ));
+    } catch {
+      return Result.error("Не удалось загрузить заказы");
     }
   };
 
-  // Авто: каждое слово запроса ищется в названии без учёта регистра;
-  // с «=» — только точное совпадение названия
-  findByAuto = async (): Promise<void> => {
-    const q = normalizeCarName(this.searchValue ?? "");
-    if (!q) {
-      message.error("Введите авто");
+  showOrders = async (filter?: (order: OrderViewModel) => boolean) => {
+    this.filteredOrders = filter;
+    if (this.page) await this.selectPage(1);
+    else await this.initCrud();
+  };
+
+  onClickFindButton = async (): Promise<void> => {
+    const { searchByField: field, searchValue: value, onlyEqual } = this;
+    if (!field) {
+      message.error("Выберите поле для поиска");
       return;
     }
-    const words = q.split(" ");
-    const orders = await this.repository.db
-      .getRepository(this.repository.entity)
-      .filter((o: OrderViewModel) => {
-        const name = normalizeCarName(String(o.auto ?? ""));
-        return this.onlyEqual
-          ? name === q
-          : words.every((w) => name.includes(w));
-      })
-      .toArray();
-    if (this.page !== undefined) {
-      this.page.data = orders;
+    if (field === "createdAt") {
+      if (!this.searchDateRange) {
+        message.error("Выберите период");
+        return;
+      }
+      const [from, to] = this.searchDateRange;
+      const start = new Date(from).setHours(0, 0, 0, 0);
+      const end = new Date(to).setHours(23, 59, 59, 999);
+      return this.showOrders(order => orderDate(order) >= start && orderDate(order) <= end);
     }
+    if (field === "auto") {
+      const q = normalizeCarName(value ?? "");
+      if (!q) {
+        message.error("Введите авто");
+        return;
+      }
+      const words = q.split(" ");
+      return this.showOrders(order => {
+        const name = normalizeCarName(String(order.auto ?? ""));
+        return onlyEqual ? name === q : words.every(w => name.includes(w));
+      });
+    }
+    if (!value) return this.showOrders();
+    const result = await this.repository.findModel(field, value, onlyEqual);
+    if (result.isFailure()) {
+      message.error("Ошибка поиска");
+      return;
+    }
+    const ids = new Set(result.getOrElse(() => []).map(order => order.id));
+    return this.showOrders(order => ids.has(order.id));
   };
 
   updateOrderStatus = (value: string, index: number): void => {
