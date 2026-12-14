@@ -1855,7 +1855,6 @@ const PaintMapper: React.FC<{
   isLast: boolean;
   index: number;
 }> = observer(({ orderMapper, paint, store, index, isLast }) => {
-  const [isNeedEllipses, setIsNeedEllipses] = useState(true);
   // добавка уже пересчитанного отпыла: правка меняет «вес комп.» следующих
   if (!isLast) {
     const stepIndex = store.componentsAddInRecept.indexOf(orderMapper);
@@ -1871,97 +1870,54 @@ const PaintMapper: React.FC<{
     );
   }
 
+  const weight = orderMapper.addingComponents[index]?.weight;
   return (
-    <>
-      <div
-        contentEditable={isLast}
-        suppressContentEditableWarning={true}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            if (orderMapper.addingComponents.length !== 0) {
-              store.recalculate();
-            }
-            // todo
-          }
-        }}
-        onInput={(event) => {
-          const target = event.target as HTMLDivElement;
-          // «,», «ю», «б» → «.», остальное кроме цифр убираем
-          const value = sanitizeDecimal(target.innerText);
-          if (target.innerText !== value) {
-            target.innerText = value;
-            // после замены текста курсор уходит в начало — возвращаем в конец
-            const range = document.createRange();
-            range.selectNodeContents(target);
-            range.collapse(false);
-            const sel = window.getSelection();
-            sel?.removeAllRanges();
-            sel?.addRange(range);
-          }
-          store.isNeedSaveButton = true;
-          if (orderMapper.addingComponents.length === 0) {
-            orderMapper.addingComponents = orderMapper.addingComponents.fill(
-              new PaintComponentViewModel(),
-              0,
-              orderMapper.balance.length,
-            );
-          }
-          const p = plainToClass(
-            PaintComponentViewModel,
-            JSON.parse(JSON.stringify(paint)),
+    <DrainCell
+      style={{ ...cellBox, border: "1px solid", width: 60, textAlign: "center" }}
+      value={weight == null ? undefined : Number(weight)}
+      placeholder="-"
+      onEnter={() => {
+        if (orderMapper.addingComponents.length !== 0) store.recalculate();
+      }}
+      onChange={(value) => {
+        if (value === ".") return;
+        store.isNeedSaveButton = true;
+        if (orderMapper.addingComponents.length === 0) {
+          orderMapper.addingComponents = orderMapper.addingComponents.fill(
+            new PaintComponentViewModel(),
+            0,
+            orderMapper.balance.length,
           );
-          if (event.currentTarget.innerText.trim() === "") {
-            // ячейку очистили — добавки нет (иначе осталась бы копия веса)
-            p.weight = undefined;
-          } else if (Number().isValid(event.currentTarget.innerText)) {
-            p.weight = Number(event.currentTarget.innerText);
-          }
-          orderMapper.addingComponents[index] = p;
-          if (
-            orderMapper.addingComponents.length !== orderMapper.balance.length
-          ) {
-            Array.from(
-              {
-                length:
-                  orderMapper.balance.length -
-                  orderMapper.addingComponents.length,
-              },
-              (_, index) => index,
-            ).forEach((_) =>
-              orderMapper.addingComponents.push(new PaintComponentViewModel()),
-            );
-          }
-          // сохраняем введённую добавку в базу сразу, не дожидаясь пересчёта
-          store.updateOrder();
-        }}
-        style={{
-          ...cellBox,
-          border: "1px solid",
-          width: 60,
-          // backgroundColor:
-          //   paint.privateNumber === orderMapper.add.privateNumber
-          //     ? "#4f46e540"
-          //     : undefined,
-        }}
-        onClick={() => {
-          if (paint.privateNumber !== orderMapper.add.privateNumber && isLast)
-            setIsNeedEllipses(false);
-        }}
-      >
-        <div>
-          {isNeedEllipses ? (
-            <>
-              {orderMapper.addingComponents[index]?.weight !== undefined
-                ? orderMapper.addingComponents[index]?.weight
-                : "- "}
-            </>
-          ) : (
-            " "
-          )}
-        </div>
-      </div>
-    </>
+        }
+        const p = plainToClass(
+          PaintComponentViewModel,
+          JSON.parse(JSON.stringify(paint)),
+        );
+        if (value.trim() === "") {
+          // ячейку очистили — добавки нет (иначе осталась бы копия веса)
+          p.weight = undefined;
+        } else if (Number().isValid(value)) {
+          p.weight = Number(value);
+        }
+        orderMapper.addingComponents[index] = p;
+        if (
+          orderMapper.addingComponents.length !== orderMapper.balance.length
+        ) {
+          Array.from(
+            {
+              length:
+                orderMapper.balance.length -
+                orderMapper.addingComponents.length,
+            },
+            (_, index) => index,
+          ).forEach((_) =>
+            orderMapper.addingComponents.push(new PaintComponentViewModel()),
+          );
+        }
+        // сохраняем введённую добавку в базу сразу, не дожидаясь пересчёта
+        store.updateOrder();
+      }}
+    />
   );
 });
 const ComponentWeight: React.FC<{
@@ -2259,9 +2215,10 @@ const DrainCell: React.FC<{
   title?: string;
   placeholder?: string;
   disabled?: boolean;
+  onEnter?: () => void;
   commitOnBlur?: boolean;
 }> = observer(function DrainCell({
-  value, onChange, style, title, placeholder, disabled, commitOnBlur,
+  value, onChange, style, title, placeholder, disabled, commitOnBlur, onEnter,
 }) {
   const [text, setText] = useState<string | null>(null);
   const formatted = value !== undefined ? String(value.shortToDecimalPlaces(2)) : "";
@@ -2279,7 +2236,11 @@ const DrainCell: React.FC<{
         setText(null);
       }}
       onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.currentTarget.blur();
+          onEnter?.();
+        }
       }}
       onChange={(event) => {
         const v = sanitizeDecimal(event.target.value);
