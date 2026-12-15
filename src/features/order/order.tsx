@@ -292,7 +292,14 @@ const OrderScreen = observer(() => {
             }
             right={
               <>
-                <div style={{ display: "flex", flexWrap: "wrap", rowGap: 6, justifyContent: "flex-end" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    rowGap: 6,
+                    justifyContent: "flex-end",
+                  }}
+                >
                   <HistoryButton
                     text="↶ Отменить"
                     title="Отменить (Cmd/Ctrl+Z)"
@@ -949,10 +956,12 @@ const OrderScreen = observer(() => {
                                                             style={{
                                                               ...cellBox,
                                                               width: 60,
-                                                              border: "1px solid",
+                                                              border:
+                                                                "1px solid",
                                                               fontSize: 9,
                                                               backgroundColor:
-                                                                store.selectReceptIndex === index
+                                                                store.selectReceptIndex ===
+                                                                index
                                                                   ? "var(--bg-d0ff49)"
                                                                   : "",
                                                             }}
@@ -971,7 +980,8 @@ const OrderScreen = observer(() => {
                                                               Взвешивается
                                                               вместе с тарой и
                                                               вводится вручную —
-                                                              вес тары вычитается
+                                                              вес тары
+                                                              вычитается
                                                               автоматически.
                                                             </>
                                                           }
@@ -1041,13 +1051,17 @@ const OrderScreen = observer(() => {
                                                           style={{
                                                             ...cellBox,
                                                             width: 60,
-                                                            border: "1px solid var(--bd-black)",
+                                                            border:
+                                                              "1px solid var(--bd-black)",
                                                           }}
                                                         >
                                                           {(
                                                             orderMapper.getCommonW() +
-                                                            (store.weightContainers || 0)
-                                                          ).shortToDecimalPlaces(2)}
+                                                            (store.weightContainers ||
+                                                              0)
+                                                          ).shortToDecimalPlaces(
+                                                            2,
+                                                          )}
                                                         </div>
                                                         <Dust
                                                           store={store}
@@ -1873,7 +1887,12 @@ const PaintMapper: React.FC<{
   const weight = orderMapper.addingComponents[index]?.weight;
   return (
     <DrainCell
-      style={{ ...cellBox, border: "1px solid", width: 60, textAlign: "center" }}
+      style={{
+        ...cellBox,
+        border: "1px solid",
+        width: 60,
+        textAlign: "center",
+      }}
       value={weight == null ? undefined : Number(weight)}
       placeholder="-"
       onEnter={() => {
@@ -1981,7 +2000,7 @@ const HistoryButton: React.FC<{
 // ячейка-поле: пока в фокусе — показывает то, что вводят, иначе — текущее значение из стора
 // единая высота строки (вместе с рамкой) в колонке «компоненты» и в отпылах:
 // все ячейки одной высоты, чтобы строки не съезжали относительно друг друга
-const CELL_H = 26 ;
+const CELL_H = 26;
 const cellBox: React.CSSProperties = {
   height: CELL_H,
   boxSizing: "border-box",
@@ -2006,7 +2025,10 @@ const EmptyComponentRows: React.FC<{ count: number; columns: number }> = ({
   Array.from({ length: count }, (_, row) => (
     <div key={row} style={{ display: "flex" }} aria-hidden>
       {Array.from({ length: columns }, (_, column) => (
-        <div key={column} style={{ ...cellBox, border: "1px solid", width: 60 }} />
+        <div
+          key={column}
+          style={{ ...cellBox, border: "1px solid", width: 60 }}
+        />
       ))}
     </div>
   ));
@@ -2087,12 +2109,24 @@ const ComponentsUsageTable: React.FC<{ store: OrderStore }> = observer(
               {total.shortToDecimalPlaces(2)}
             </div>
           </div>
-          {/* как в Excel: Разбавитель = SUM(расход) × 0.7 */}
           <div style={{ display: "flex" }}>
             <div style={{ ...cell, fontSize: 9 }}>разбавитель</div>
-            <div style={cell} title="всего × 0.7">
-              {(total * 0.7).shortToDecimalPlaces(2)}
-            </div>
+            <DrainCell
+              key={store.historyVersion}
+              style={cell}
+              title="Введите количество добавленного разбавителя, г"
+              placeholder="—"
+              hidePlaceholderOnFocus
+              value={store.viewModel.thinnerWeight ?? undefined}
+              onChange={(text) => {
+                const weight = Number(text);
+                if (!Number.isFinite(weight)) return;
+                store.updateForm({
+                  thinnerWeight: text === "" ? null : weight,
+                });
+                store.updateOrder();
+              }}
+            />
           </div>
         </div>
       </>
@@ -2214,19 +2248,29 @@ const DrainCell: React.FC<{
   style: React.CSSProperties;
   title?: string;
   placeholder?: string;
+  hidePlaceholderOnFocus?: boolean;
   disabled?: boolean;
   onEnter?: () => void;
   commitOnBlur?: boolean;
 }> = observer(function DrainCell({
-  value, onChange, style, title, placeholder, disabled, commitOnBlur, onEnter,
+  value,
+  onChange,
+  style,
+  title,
+  placeholder,
+  hidePlaceholderOnFocus,
+  disabled,
+  commitOnBlur,
+  onEnter,
 }) {
   const [text, setText] = useState<string | null>(null);
-  const formatted = value !== undefined ? String(value.shortToDecimalPlaces(2)) : "";
+  const formatted =
+    value !== undefined ? String(value.shortToDecimalPlaces(2)) : "";
   const shown = text ?? formatted;
   return (
     <input
       title={title}
-      placeholder={placeholder}
+      placeholder={hidePlaceholderOnFocus && text !== null ? "" : placeholder}
       value={shown}
       inputMode="decimal"
       disabled={disabled}

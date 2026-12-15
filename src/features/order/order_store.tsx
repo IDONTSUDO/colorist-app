@@ -881,6 +881,7 @@ export class OrderStore extends FormState<OrderViewModel> {
       selectReceptWeight: this.selectReceptWeight ?? null,
       selectReceptPaintFinal: this.selectReceptPaintFinal,
       weightContainers: this.weightContainers,
+      thinnerWeight: this.viewModel.thinnerWeight ?? undefined,
       manufactureExcludedSteps: this.viewModel.manufactureExcludedSteps?.length
         ? this.viewModel.manufactureExcludedSteps : undefined,
       drainExcludedNumbers: this.viewModel.drainExcludedNumbers?.length
@@ -920,6 +921,7 @@ export class OrderStore extends FormState<OrderViewModel> {
       (el) => plainToClass(PaintComponentViewModel, el),
     );
     this.weightContainers = s.weightContainers;
+    this.viewModel.thinnerWeight = s.thinnerWeight ?? null;
     this.viewModel.manufactureExcludedSteps = s.manufactureExcludedSteps ?? [];
     this.viewModel.drainExcludedNumbers = s.drainExcludedNumbers ?? [];
     this.restorePendingAdding();

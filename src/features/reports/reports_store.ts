@@ -25,6 +25,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export enum ReportType {
   clientOrders = "clientOrders",
   revenue = "revenue",
+  carOrders = "carOrders",
   productivity = "productivity",
 }
 
@@ -48,6 +49,11 @@ export const reportTypes: {
       title: "Производительность труда",
       description:
         "Сколько заказов сделано за период, как быстро и сколько отпылов ушло на подбор",
+    },
+    {
+      type: ReportType.carOrders,
+      title: "Заказы по авто",
+      description: "Все выполненные заказы по выбранному автомобилю за всё время",
     },
   ];
 

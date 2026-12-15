@@ -7,7 +7,7 @@ export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
   observer(({ store }) => {
     // console.log(store.viewModel.markup);
     // Состояния для полей формы
-    const [financialStatus, __] = useState<string>("");
+    const paymentMethodId = React.useId();
     const [markup, _] = useState<string>("");
     const [isFocused, setIsFocused] = useState<boolean>(false);
 
@@ -23,6 +23,19 @@ export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
       letterSpacing: "0.5px",
       marginBottom: "6px",
       display: "block",
+    };
+
+    const selectStyle: React.CSSProperties = {
+      width: "100%",
+      padding: "10px 12px",
+      fontSize: "15px",
+      border: "1px solid var(--bd-cbd5e1)",
+      borderRadius: "6px",
+      backgroundColor: "var(--bg-ffffff)",
+      color: "var(--tx-718096)",
+      outline: "none",
+      cursor: "pointer",
+      boxSizing: "border-box",
     };
 
     return (
@@ -60,18 +73,7 @@ export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
               store.updateForm({ financeStatus: e.target.value });
               store.updateOrder();
             }}
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              fontSize: "15px",
-              border: "1px solid var(--bd-cbd5e1)",
-              borderRadius: "6px",
-              backgroundColor: "var(--bg-ffffff)",
-              color: financialStatus ? "var(--tx-1a202c)" : "var(--tx-718096)",
-              outline: "none",
-              cursor: "pointer",
-              boxSizing: "border-box",
-            }}
+            style={selectStyle}
           >
             <option value="" disabled hidden>
               Выберите статус...
@@ -79,6 +81,28 @@ export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
             <option value="Оплачено">Оплачено</option>
             <option value="Ожидает оплаты">Ожидает оплаты</option>
             <option value="Долг">Долг</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor={paymentMethodId} style={labelStyle}>
+            Способ оплаты
+          </label>
+          <select
+            id={paymentMethodId}
+            value={store.viewModel.paymentMethod ?? ""}
+            onChange={(e) => {
+              const value = e.currentTarget.value;
+              store.updateForm({
+                paymentMethod: value === "Картой" || value === "Наличными" ? value : null,
+              });
+              store.updateOrder();
+            }}
+            style={selectStyle}
+          >
+            <option value="">Не указан</option>
+            <option value="Картой">Картой</option>
+            <option value="Наличными">Наличными</option>
           </select>
         </div>
 

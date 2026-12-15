@@ -39,6 +39,7 @@ export class OrderViewModel extends ValidationModel {
     orderCreate: number;
 
     weightContainers?: number;
+    thinnerWeight?: number | null = null;
     @IsString({ message: "Поле авто является обязательным" })
     auto!: string; //АВТО
     @IsString({ message: "Поле код краски является обязательным" })
@@ -76,6 +77,7 @@ export class OrderViewModel extends ValidationModel {
     addingComponentsTableJson?: string;
     orderCharacteristics?: string = "NEW_RECEPT";
     financeStatus = 'Ожидает оплаты';
+    paymentMethod?: "Картой" | "Наличными" | null = null;
     consumables?: { consumables: ConsumablesViewModel; count: number }[] = [];
     consumablesJson?: string;
     componentsAddInReceptJson?: string;

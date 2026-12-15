@@ -9,7 +9,7 @@ const muted = "var(--tx-8fa1b9)";
 
 // репозиторий создается лениво: на этапе импорта модуля db из main.tsx
 // еще не инициализирован (как в ClientPicker)
-const loadCars = async () => {
+export const loadCars = async () => {
   const repository = new CarsDbRepository();
   return (
     (await repository.db

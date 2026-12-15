@@ -1,3 +1,7 @@
+import { useEffect, useMemo, useState } from "react";
+import { Select } from "antd";
+import { loadCars, normalizeCarName } from "../cars/car_picker";
+import { ORDER_STATUS_READY, type OrderViewModel } from "../orders/orders_db_model";
 import { observer } from "mobx-react-lite";
 import { useNavigate } from "react-router-dom";
 import { useStore } from "../../core/helper/use_store";
@@ -72,6 +76,9 @@ export const Reports = observer(() => {
               </div>
               {store.reportType === ReportType.clientOrders && (
                 <ClientOrdersReportView store={store} />
+              )}
+              {store.reportType === ReportType.carOrders && (
+                <CarOrdersReportView store={store} />
               )}
               {store.reportType === ReportType.revenue && (
                 <RevenueReportView store={store} />
@@ -197,6 +204,98 @@ const ClientOrdersReportView = observer(({ store }: StoreProps) => {
                   <td style={td}>
                     <OpenOrderLink id={order.id!} />
                   </td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </div>
+      )}
+    </>
+  );
+});
+
+const CarOrdersReportView = observer(({ store }: StoreProps) => {
+  const [selected, setSelected] = useState<string>();
+  const [data, setData] = useState<{ cars: string[]; orders: OrderViewModel[] }>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const repo = store.ordersDbRepository;
+    Promise.all([
+      loadCars(),
+      repo.db.getRepository(repo.entity).where("statusOrder").equals(ORDER_STATUS_READY).toArray(),
+    ])
+      .then(([cars, orders]) => {
+        if (active) setData({ cars, orders });
+      })
+      .catch((error) => {
+        console.error(error);
+        if (active) setFailed(true);
+      });
+    return () => { active = false; };
+  }, [store]);
+
+  const options = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const name of [...(data?.cars ?? []), ...(data?.orders.map(o => o.auto) ?? [])]) {
+      const key = normalizeCarName(name ?? "");
+      if (key && !names.has(key)) names.set(key, name.trim());
+    }
+    return Array.from(names, ([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
+  }, [data]);
+
+  const orders = useMemo(() => {
+    if (!selected || !data) return [];
+    const date = (o: OrderViewModel) => o.readyAt ?? orderDate(o) ?? 0;
+    return data.orders
+      .filter(o => normalizeCarName(o.auto ?? "") === selected)
+      .sort((a, b) => date(b) - date(a));
+  }, [data, selected]);
+  const clients = new Map(store.allClients.map(c => [c.id, clientFullName(c)]));
+
+  if (failed) return <div role="alert">Не удалось загрузить автомобили и заказы</div>;
+  return (
+    <>
+      <div style={{ ...card, maxWidth: 680 }}>
+        <label htmlFor="report-car">Автомобиль</label>
+        <Select
+          id="report-car"
+          style={{ width: "100%", marginTop: 8 }}
+          size="large"
+          showSearch
+          allowClear
+          loading={!data}
+          disabled={!data}
+          placeholder="Введите марку или модель"
+          notFoundContent="Автомобили не найдены"
+          options={options}
+          filterOption={(query, option) =>
+            normalizeCarName(query).split(" ").every(word => option?.value.includes(word))
+          }
+          value={selected}
+          onChange={setSelected}
+        />
+      </div>
+      {selected && (
+        <div style={card}>
+          <TextV2 style={{ fontSize: 18 }}
+            text={orders.length ? `Выполнено заказов за всё время: ${orders.length}` : "Выполненных заказов нет"}
+          />
+          {orders.length > 0 && (
+            <Table headers={["№", "Создан", "Готов", "Клиент", "Код краски", "Цвет", "Объем", "Оплата", ""]}>
+              {orders.map(order => (
+                <tr key={order.id}>
+                  <td style={td}>{order.id}</td>
+                  <td style={td}>{orderDate(order) ? formatDate(orderDate(order)) : "—"}</td>
+                  <td style={td}>{order.readyAt ? formatDate(order.readyAt) : "—"}</td>
+                  <td style={td}>{order.client != null ? clients.get(order.client) ?? "—" : "—"}</td>
+                  <td style={td}>{order.codePaint || "—"}</td>
+                  <td style={td}>{order.color || "—"}</td>
+                  <td style={td}>{order.theVolumeOfPainTheCustomerWant || "—"}</td>
+                  <td style={td}>{order.financeStatus || "—"}</td>
+                  <td style={td}><OpenOrderLink id={order.id!} /></td>
                 </tr>
               ))}
             </Table>
