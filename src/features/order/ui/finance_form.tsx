@@ -1,3 +1,5 @@
+import { useLiveQuery } from "dexie-react-hooks";
+import { calculateThinnerCost, findThinnerPrice } from "../thinner_cost";
 import React, { useState } from "react";
 import type { OrderStore } from "../order_store";
 import { observer } from "mobx-react-lite";
@@ -5,7 +7,27 @@ import { ModalV2 } from "../../../core/ui/modal/modal";
 
 export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
   observer(({ store }) => {
-    // console.log(store.viewModel.markup);
+    const { paintConsistency, thinnerWeight } = store.viewModel;
+    const readyPaint = paintConsistency === "Готовая";
+    const repo = store.repository.paintComponentsDbRepository;
+    const price = useLiveQuery(async () => {
+      if (!readyPaint) return null;
+      try {
+        return findThinnerPrice(await repo.db.getRepository(repo.entity).toArray());
+      } catch (error) {
+        console.error(error);
+        return "error" as const;
+      }
+    }, [repo, readyPaint]);
+    const thinnerCost = calculateThinnerCost(
+      paintConsistency, thinnerWeight, typeof price === "number" ? price : null,
+    );
+    const total = thinnerCost === undefined ? undefined : (
+      store.getCostComponents().shortToDecimalPlaces(2) +
+      store.getManufactureCostInTotal().shortToDecimalPlaces(2) +
+      thinnerCost + (store.viewModel.markup ?? 0)
+    ).shortToDecimalPlaces(2);
+
     // Состояния для полей формы
     const paymentMethodId = React.useId();
     const [markup, _] = useState<string>("");
@@ -292,6 +314,32 @@ export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
           </div>
         )}
 
+        {readyPaint && (
+          <div>
+            <div style={labelStyle}>Себестоимость растворителя</div>
+            <div style={{
+              display: "flex", justifyContent: "space-between", gap: 12,
+              padding: "12px 14px", borderRadius: 6, fontSize: 14,
+              border: "1px solid var(--bd-e2e8f0)", background: "var(--bg-ffffff)",
+            }}>
+              <span>
+                {thinnerWeight == null ? "Вес не указан в рецепте" : `${thinnerWeight} г`}
+                {typeof price === "number" && thinnerWeight != null && ` × ${price} ₽/г`}
+              </span>
+              <strong>{thinnerCost == null || thinnerWeight == null ? "—" : `${thinnerCost} ₽`}</strong>
+            </div>
+            {price === undefined && <div>Проверяем цену растворителя…</div>}
+            {(price === null || price === "error") && (
+              <div role="alert" style={{ marginTop: 8, padding: 10, fontSize: 13,
+                border: "1px solid #d97706", borderRadius: 6 }}>
+                {price === "error"
+                  ? "Не удалось загрузить цену растворителя. Откройте вкладку повторно."
+                  : "Цена растворителя не указана. В разделе «Компоненты» укажите «Растворитель» или «Разбавитель» в поле «Приватный номер» и задайте цену за грамм больше нуля."}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Поле ввода: стоймость работ */}
         <div>
           <label style={labelStyle}>стоймость работ</label>
@@ -361,12 +409,7 @@ export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
           <strong
             style={{ fontSize: "20px", fontWeight: 700, color: "var(--tx-4f46e5)" }}
           >
-            {(
-              store.getCostComponents().shortToDecimalPlaces(2) +
-              store.getManufactureCostInTotal().shortToDecimalPlaces(2) +
-              (store.viewModel.markup ?? 0)
-            ).shortToDecimalPlaces(2)}
-            ₽
+            {total === undefined ? "—" : `${total} ₽`}
           </strong>
         </div>
         <ModalV2
