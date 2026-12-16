@@ -290,16 +290,18 @@ export class OrderStore extends FormState<OrderViewModel> {
       return;
     }
     const remainders = lastRecept.getRemainders(this);
-    lastRecept.addingComponents.forEach((component, i) => {
+    // В старых заказах пустые ячейки добавки могут быть null после JSON.
+    lastRecept.balance.forEach((paint, i) => {
+      const component = lastRecept.addingComponents[i];
       let newComponentWeight = remainders[i] ?? 0;
-      if (component !== undefined) {
+      if (component != null) {
         newComponentWeight +=
           (component.weight ?? 0) - (lastRecept.includedAdding?.[i] ?? 0);
       }
 
       const newComponent = plainToInstance(
         PaintComponentViewModel,
-        JSON.parse(JSON.stringify(lastRecept.balance.at(i))),
+        JSON.parse(JSON.stringify(paint)),
       );
       // без округления, как в Excel (на экране показываем 2 знака)
       newComponent.weightCalcRecept = newComponentWeight;

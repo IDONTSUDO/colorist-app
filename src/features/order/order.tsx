@@ -1854,6 +1854,7 @@ const AddingTotal: React.FC<{ orderMapper: OrderMapper }> = observer(
             color: "white",
             height: 27,
             lineHeight: "25px",
+            textAlign: total === 0 ? "center" : undefined,
           }}
         >
           {total === 0 ? "–" : total.shortToDecimalPlaces(2)}
@@ -1901,12 +1902,8 @@ const PaintMapper: React.FC<{
       onChange={(value) => {
         if (value === ".") return;
         store.isNeedSaveButton = true;
-        if (orderMapper.addingComponents.length === 0) {
-          orderMapper.addingComponents = orderMapper.addingComponents.fill(
-            new PaintComponentViewModel(),
-            0,
-            orderMapper.balance.length,
-          );
+        while (orderMapper.addingComponents.length < orderMapper.balance.length) {
+          orderMapper.addingComponents.push(new PaintComponentViewModel());
         }
         const p = plainToClass(
           PaintComponentViewModel,
@@ -1919,20 +1916,6 @@ const PaintMapper: React.FC<{
           p.weight = Number(value);
         }
         orderMapper.addingComponents[index] = p;
-        if (
-          orderMapper.addingComponents.length !== orderMapper.balance.length
-        ) {
-          Array.from(
-            {
-              length:
-                orderMapper.balance.length -
-                orderMapper.addingComponents.length,
-            },
-            (_, index) => index,
-          ).forEach((_) =>
-            orderMapper.addingComponents.push(new PaintComponentViewModel()),
-          );
-        }
         // сохраняем введённую добавку в базу сразу, не дожидаясь пересчёта
         store.updateOrder();
       }}
