@@ -890,6 +890,25 @@ export class OrderStore extends FormState<OrderViewModel> {
         ? this.viewModel.drainExcludedNumbers : undefined,
     });
 
+  copyOrderDebugJson = async () => {
+    try {
+      // Не меняем историю при копировании. Последняя правка может ещё ждать таймера.
+      const json = JSON.stringify({
+        appVersion: __APP_VERSION__,
+        exportedAt: new Date().toISOString(),
+        order: this.viewModel,
+        liveState: JSON.parse(this.takeSnapshot()),
+        isNeedSaveButton: this.isNeedSaveButton,
+        history: this.history.state,
+      });
+      await navigator.clipboard.writeText(json);
+      message.success("Заказ и история изменений скопированы в буфер обмена");
+    } catch (error) {
+      console.error("Ошибка копирования заказа", error);
+      message.error("Не удалось скопировать заказ. Проверьте доступ к буферу обмена");
+    }
+  };
+
   private scheduleHistoryCommit = () => {
     clearTimeout(this.historyTimer);
     this.historyTimer = setTimeout(this.commitHistory, HISTORY_DEBOUNCE_MS);

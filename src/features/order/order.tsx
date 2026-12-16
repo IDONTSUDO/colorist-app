@@ -288,6 +288,17 @@ const OrderScreen = observer(() => {
                   disabled={false}
                   onClick={toggleTabsHidden}
                 />
+                <span style={{ marginLeft: 8 }}>
+                  <HistoryButton
+                    text="Скопировать заказ"
+                    title="Скопировать JSON заказа с историей изменений. Может содержать данные клиента"
+                    disabled={
+                      store.history.state.current === undefined ||
+                      store.viewModel.id !== Number(id)
+                    }
+                    onClick={store.copyOrderDebugJson}
+                  />
+                </span>
               </>
             }
             right={
