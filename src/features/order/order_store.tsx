@@ -272,7 +272,6 @@ export class OrderStore extends FormState<OrderViewModel> {
     this.selectReceptMode = SelectReceptMode.one;
     this.orderMode = OrderMode.none;
     this.isDrainSelectMode = false;
-    this.isNeedSaveButton = false;
     this.viewModel.manufactureExcludedSteps = [];
     this.viewModel.drainExcludedNumbers = [];
     this.historyVersion += 1;
@@ -280,15 +279,37 @@ export class OrderStore extends FormState<OrderViewModel> {
     return this.saveOrder();
   };
 
+  get missingRemainder() {
+    const dust = this.componentsAddInRecept.at(-1)?.dust;
+    return dust == null || String(dust).trim() === "" || !Number.isFinite(Number(dust));
+  }
+
+  get isNeedSaveButton() {
+    const last = this.componentsAddInRecept.at(-1);
+    return !!last?.balance.some((_, i) =>
+      Number(last.addingComponents[i]?.weight ?? 0) !== Number(last.includedAdding?.[i] ?? 0),
+    );
+  }
+
+  get saveHint() {
+    const number = this.componentsAddInRecept.length - 1;
+    if (number < 1) return "Создайте рецепт или вставьте его из буфера обмена.";
+    if (this.missingRemainder && !this.isNeedSaveButton)
+      return `Отпыл ${number} — введите вес остатка вместе с тарой и укажите добавку.`;
+    if (this.missingRemainder)
+      return `Отпыл ${number} — введите вес остатка вместе с тарой.`;
+    if (!this.isNeedSaveButton)
+      return `Отпыл ${number} — укажите вес хотя бы одной добавки.`;
+    return "";
+  }
+
   recalculate = () => {
-    // if()
-    const newComponents: PaintComponentViewModel[] = [];
-    const lastRecept = this.componentsAddInRecept.lastElement()!;
-    // console.log(JSON.stringify(lastRecept));
-    if (lastRecept.dust === undefined) {
-      message.error("введите вес остатка");
+    if (this.saveHint) {
+      message.info(this.saveHint);
       return;
     }
+    const newComponents: PaintComponentViewModel[] = [];
+    const lastRecept = this.componentsAddInRecept.lastElement()!;
     const remainders = lastRecept.getRemainders(this);
     // В старых заказах пустые ячейки добавки могут быть null после JSON.
     lastRecept.balance.forEach((paint, i) => {
@@ -314,17 +335,7 @@ export class OrderStore extends FormState<OrderViewModel> {
     this.componentsAddInRecept.push(step);
 
     this.updateOrder();
-    this.isNeedSaveButton = false;
   };
-
-  isNeedSaveButton = false;
-
-  private restorePendingAdding() {
-    const last = this.componentsAddInRecept.at(-1);
-    this.isNeedSaveButton = !!last?.addingComponents.some(
-      (c, i) => (c?.weight ?? 0) !== (last.includedAdding?.[i] ?? 0),
-    );
-  }
 
   insertReceptFromClickBoard = async () => {
     const buff = await navigator.clipboard.readText();
@@ -606,7 +617,6 @@ export class OrderStore extends FormState<OrderViewModel> {
     this.componentsAddInRecept.push(step);
     mapper.drainAppliedTo = this.componentsAddInRecept.length - 1;
     this.isDrainSelectMode = false;
-    this.isNeedSaveButton = false;
     this.historyVersion += 1;
     this.updateOrder();
     message.success("слив добавлен в добавку, создан новый отпыл");
@@ -945,7 +955,6 @@ export class OrderStore extends FormState<OrderViewModel> {
     this.viewModel.thinnerWeight = s.thinnerWeight ?? null;
     this.viewModel.manufactureExcludedSteps = s.manufactureExcludedSteps ?? [];
     this.viewModel.drainExcludedNumbers = s.drainExcludedNumbers ?? [];
-    this.restorePendingAdding();
     this.historyVersion += 1;
     await this.saveOrder();
   };
@@ -1054,7 +1063,6 @@ export class OrderStore extends FormState<OrderViewModel> {
       ).map((el) => plainToClass(OrderMapper, el)) as any;
     }
 
-    this.restorePendingAdding();
     if (this.viewModel.selectReceptPaintFinal !== undefined) {
       this.selectReceptPaintFinal = (
         JSON.parse(this.viewModel.selectReceptPaintFinal) as any[]
@@ -1315,7 +1323,6 @@ export class OrderStore extends FormState<OrderViewModel> {
       addition.weightCalcRecept = addition.weight;
       adding[row] = addition;
       last.addingComponents = adding;
-      this.isNeedSaveButton = true;
       this.historyVersion += 1;
       this.components = [];
       this.closeComponentsModal();

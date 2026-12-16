@@ -134,6 +134,19 @@ const OrderNotFound: React.FC<{ id?: string }> = ({ id }) => {
   );
 };
 
+function saveAdditions(store: OrderStore) {
+  if (store.saveHint) {
+    window.alert(store.saveHint);
+    const field = document.getElementById(
+      store.missingRemainder ? "last-remainder" : "first-addition",
+    );
+    field?.scrollIntoView({ block: "center", inline: "center" });
+    field?.focus({ preventScroll: true });
+    return;
+  }
+  store.recalculate();
+}
+
 const OrderScreen = observer(() => {
   const store = useStore(OrderStore);
   const { id } = useParams();
@@ -629,24 +642,23 @@ const OrderScreen = observer(() => {
                                   <></>
                                 )}
 
-                                {store.isNeedSaveButton === true ? (
-                                  <div
-                                    onClick={() => store.recalculate()}
-                                    style={{
-                                      padding: 10,
-                                      width: "min-content",
-                                      marginBottom: 10,
-                                      borderRadius: 6,
-                                      backgroundColor: "#4f46e5",
-                                      color: "white",
-                                      cursor: "pointer",
-                                    }}
-                                  >
-                                    сохранить
-                                  </div>
-                                ) : (
-                                  <></>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => saveAdditions(store)}
+                                  style={{
+                                    position: "sticky",
+                                    left: 0,
+                                    marginBottom: 10,
+                                    padding: 10,
+                                    border: 0,
+                                    borderRadius: 6,
+                                    backgroundColor: store.saveHint ? "#596580" : "#4f46e5",
+                                    color: "white",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Сохранить
+                                </button>
                                 <div style={{ display: "flex" }}>
                                   <div>
                                     {store
@@ -1819,7 +1831,15 @@ const Dust: React.FC<{
   const tare = store.weightContainers || 0;
   return (
     <DrainCell
-      style={{ ...cellBox, border: "1px solid", width: 60 }}
+      id={isLast ? "last-remainder" : undefined}
+      title="Вес остатка вместе с тарой"
+      style={{
+        ...cellBox,
+        border: "1px solid",
+        width: 60,
+        boxShadow: isLast && store.isNeedSaveButton && store.missingRemainder
+          ? "inset 0 0 0 2px #e58b13" : undefined,
+      }}
       value={
         ele.dust !== undefined && ele.dust !== ""
           ? Number(ele.dust) + tare
@@ -1905,14 +1925,12 @@ const PaintMapper: React.FC<{
         width: 60,
         textAlign: "center",
       }}
+      id={index === 0 ? "first-addition" : undefined}
       value={weight == null ? undefined : Number(weight)}
       placeholder="-"
-      onEnter={() => {
-        if (orderMapper.addingComponents.length !== 0) store.recalculate();
-      }}
+      onEnter={() => saveAdditions(store)}
       onChange={(value) => {
         if (value === ".") return;
-        store.isNeedSaveButton = true;
         while (orderMapper.addingComponents.length < orderMapper.balance.length) {
           orderMapper.addingComponents.push(new PaintComponentViewModel());
         }
@@ -2237,6 +2255,7 @@ export const sanitizeDecimal = (raw: string): string => {
 };
 
 const DrainCell: React.FC<{
+  id?: string;
   value?: number;
   onChange: (text: string) => void;
   style: React.CSSProperties;
@@ -2247,6 +2266,7 @@ const DrainCell: React.FC<{
   onEnter?: () => void;
   commitOnBlur?: boolean;
 }> = observer(function DrainCell({
+  id,
   value,
   onChange,
   style,
@@ -2263,6 +2283,7 @@ const DrainCell: React.FC<{
   const shown = text ?? formatted;
   return (
     <input
+      id={id}
       title={title}
       placeholder={hidePlaceholderOnFocus && text !== null ? "" : placeholder}
       value={shown}
