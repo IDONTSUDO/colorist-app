@@ -7,7 +7,8 @@ import { ModalV2 } from "../../../core/ui/modal/modal";
 
 export const FinancialAccountingForm: React.FC<{ store: OrderStore }> =
   observer(({ store }) => {
-    const { paintConsistency, thinnerWeight } = store.viewModel;
+    const { paintConsistency } = store.viewModel;
+    const thinnerWeight = store.thinnerWeight;
     const readyPaint = paintConsistency === "Готовая";
     const repo = store.repository.paintComponentsDbRepository;
     const price = useLiveQuery(async () => {

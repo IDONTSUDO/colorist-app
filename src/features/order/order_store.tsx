@@ -202,6 +202,12 @@ export class OrderStore extends FormState<OrderViewModel> {
         (order.indexOf(b.privateNumber) + 1 || Infinity),
     );
   };
+  get thinnerWeight() {
+    if (this.componentsAddInRecept.length < 2) return this.viewModel.thinnerWeight;
+    const total = this.getComponentsUsage().reduce((sum, item) => sum + item.weight, 0);
+    return (total * 0.7).shortToDecimalPlaces(2);
+  }
+
   // себестоимость производства по рецептам + исключён ли рецепт галочкой
   getManufactureCostBySteps = () =>
     calculateManufactureCostBySteps(this.componentsAddInRecept).map((el) => ({

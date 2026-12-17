@@ -378,7 +378,7 @@ export const buildOrderDocx = (store: OrderStore): Document => {
       ["Цвет", order.color],
       ["Код краски", order.codePaint],
       ["Тип краски", order.paintConsistency ?? undefined],
-      ["Разбавитель", order.thinnerWeight == null ? "" : `${r2(order.thinnerWeight)} г`],
+      ["Разбавитель", store.thinnerWeight == null ? "" : `${r2(store.thinnerWeight)} г`],
       ["Вес тары", `${r2(store.weightContainers)} г`],
     ] as [string, string | undefined][]
   ).filter((el): el is [string, string] => !!el[1] && el[1].trim() !== "");

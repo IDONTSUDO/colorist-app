@@ -2123,22 +2123,9 @@ const ComponentsUsageTable: React.FC<{ store: OrderStore }> = observer(
           </div>
           <div style={{ display: "flex" }}>
             <div style={{ ...cell, fontSize: 9 }}>разбавитель</div>
-            <DrainCell
-              key={store.historyVersion}
-              style={cell}
-              title="Введите количество добавленного разбавителя, г"
-              placeholder="—"
-              hidePlaceholderOnFocus
-              value={store.viewModel.thinnerWeight ?? undefined}
-              onChange={(text) => {
-                const weight = Number(text);
-                if (!Number.isFinite(weight)) return;
-                store.updateForm({
-                  thinnerWeight: text === "" ? null : weight,
-                });
-                store.updateOrder();
-              }}
-            />
+            <div style={cell} title="70% от общего расхода пигментов">
+              {store.thinnerWeight}
+            </div>
           </div>
         </div>
       </>
@@ -2261,7 +2248,6 @@ const DrainCell: React.FC<{
   style: React.CSSProperties;
   title?: string;
   placeholder?: string;
-  hidePlaceholderOnFocus?: boolean;
   disabled?: boolean;
   onEnter?: () => void;
   commitOnBlur?: boolean;
@@ -2272,7 +2258,6 @@ const DrainCell: React.FC<{
   style,
   title,
   placeholder,
-  hidePlaceholderOnFocus,
   disabled,
   commitOnBlur,
   onEnter,
@@ -2285,7 +2270,7 @@ const DrainCell: React.FC<{
     <input
       id={id}
       title={title}
-      placeholder={hidePlaceholderOnFocus && text !== null ? "" : placeholder}
+      placeholder={placeholder}
       value={shown}
       inputMode="decimal"
       disabled={disabled}
