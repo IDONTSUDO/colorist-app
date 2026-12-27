@@ -1,0 +1,48 @@
+.order-timeline {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 14px;
+  padding: 0 12px;
+  border-top: 1px solid var(--bd-e2e8f0);
+  color: var(--tx-4a5568);
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-timeline > div {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 7px;
+  padding: 9px 4px;
+  background: linear-gradient(var(--bd-e2e8f0), var(--bd-e2e8f0)) center / 100% 2px no-repeat;
+}
+
+.order-timeline button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--bd-e2e8f0);
+  color: inherit;
+  background: var(--bg-f0f2f5);
+  cursor: pointer;
+  scroll-margin: 5px;
+}
+
+.order-timeline button.future { opacity: .5; border-style: dashed; }
+.order-timeline button:hover, .order-timeline button:focus-visible {
+  opacity: 1;
+  outline: 2px solid #6095ef;
+}
+
+.order-timeline button[aria-current] {
+  background: #2563ce;
+  color: white;
+  border-color: #2563ce;
+  box-shadow: 0 0 0 3px #4285ef33;
+}

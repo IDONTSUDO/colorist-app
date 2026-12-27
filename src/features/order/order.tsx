@@ -1,3 +1,4 @@
+import { OrderTimeline } from "./ui/order_timeline";
 import { StartFrom } from "./start_from";
 import { ExcelCompare } from "./excel_compare";
 import { observer } from "mobx-react-lite";
@@ -247,6 +248,7 @@ const OrderScreen = observer(() => {
       ) : (
         <>
           <Menu
+            footer={<OrderTimeline store={store} />}
             top={<OrderTabs activeId={Number(id)} />}
             hideRight={tabsHidden}
             topRight={

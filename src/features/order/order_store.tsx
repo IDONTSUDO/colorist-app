@@ -965,6 +965,22 @@ export class OrderStore extends FormState<OrderViewModel> {
     await this.saveOrder();
   };
 
+  goToHistoryStep = async (index: number) => {
+    const before = this.history.state;
+    const pending = this.historyTimer !== undefined;
+    if (pending) this.commitHistory();
+    // При заполненной истории новый шаг вытесняет первый снимок.
+    const after = this.history.state;
+    if (pending && before.current !== after.current) {
+      if (index > before.past.length) return;
+      index += after.past.length - before.past.length - 1;
+    }
+    const snapshot = this.history.seek(index);
+    if (snapshot === undefined) return;
+    this.persistHistory();
+    await this.applySnapshot(snapshot);
+  };
+
   undo = async () => {
     if (this.historyTimer !== undefined) this.commitHistory();
     const snapshot = this.history.undo();

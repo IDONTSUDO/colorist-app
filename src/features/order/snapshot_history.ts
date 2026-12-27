@@ -65,6 +65,15 @@ export class SnapshotHistory {
     return true;
   }
 
+  seek(index: number): string | undefined {
+    if (!Number.isInteger(index) || index < 0 ||
+        index > this.past.length + this.future.length ||
+        index === this.past.length) return undefined;
+    while (this.past.length > index) this.undo();
+    while (this.past.length < index) this.redo();
+    return this.current;
+  }
+
   undo(): string | undefined {
     const prev = this.past.pop();
     if (prev === undefined) return undefined;

@@ -3,6 +3,7 @@ import { OrdersPath } from "../../../features/orders/orders";
 
 export const Menu: React.FC<{
   child: React.ReactNode;
+  footer?: React.ReactNode;
   right: React.ReactNode;
   // содержимое полосы над карточкой (например, вкладки заказов)
   top?: React.ReactNode;
@@ -10,7 +11,7 @@ export const Menu: React.FC<{
   topRight?: React.ReactNode;
   // скрыть панель кнопок над содержимым
   hideRight?: boolean;
-}> = ({ child, right, top, topRight, hideRight }) => {
+}> = ({ child, right, top, topRight, hideRight, footer }) => {
   const n = useNavigate();
   return (
     // экран ровно в высоту окна: прокручивается только область с содержимым,
@@ -118,6 +119,7 @@ export const Menu: React.FC<{
         <div style={{ padding: 20, overflow: "auto", flex: 1, minHeight: 0 }}>
           {child}
         </div>
+        {footer}
       </div>
     </div>
   );
