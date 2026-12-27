@@ -1,5 +1,6 @@
 import { OrderTimeline } from "./ui/order_timeline";
 import { StartFrom } from "./start_from";
+import { hiddenOrderButtons } from "../settings/order_buttons";
 import { ExcelCompare } from "./excel_compare";
 import { observer } from "mobx-react-lite";
 import { useStore } from "../../core/helper/use_store";
@@ -340,7 +341,7 @@ const OrderScreen = observer(() => {
                     onClick={() => store.redo()}
                   />
                   <div style={{ width: 20 }}></div>
-                  {store.componentsAddInRecept.isNotEmpty() ? (
+                  {!hiddenOrderButtons.print && store.componentsAddInRecept.isNotEmpty() ? (
                     <>
                       <div
                         title="скачать таблицу рецептов заказа в .doc"
@@ -499,7 +500,7 @@ const OrderScreen = observer(() => {
                       >
                         выбрать слив
                       </div>
-                      <ExcelCompare store={store} />
+                      {!hiddenOrderButtons.excelCompare && <ExcelCompare store={store} />}
                       <StartFrom store={store} />
                       {/* <Button
                         text="выбрать рецепт"

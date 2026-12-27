@@ -6,6 +6,7 @@ import { CrudPage } from "../../core/ui/page/crud_page";
 import { Button, ButtonType } from "../../core/ui/button/Button";
 import { TextV2 } from "../../core/ui/text/text";
 import { Loader } from "../../core/ui/loader/loader";
+import { hiddenOrderButtons } from "./order_buttons";
 import { SettingsStore } from "./settings_store";
 
 export const SettingsPath = "/settings";
@@ -22,6 +23,23 @@ export const Settings = observer(() => {
       isNeedTable={false}
       body={
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ ...cardStyle, display: "grid", gap: 12 }}>
+            <TextV2 style={{ fontSize: 18 }} text="Кнопки в заказе" />
+            <Checkbox
+              style={{ margin: 0 }}
+              checked={hiddenOrderButtons.print}
+              onChange={(e) => hiddenOrderButtons.setHidden("print", e.target.checked)}
+            >
+              Скрыть кнопку «Распечатать»
+            </Checkbox>
+            <Checkbox
+              style={{ margin: 0 }}
+              checked={hiddenOrderButtons.excelCompare}
+              onChange={(e) => hiddenOrderButtons.setHidden("excelCompare", e.target.checked)}
+            >
+              Скрыть кнопку «Сравнить с Excel»
+            </Checkbox>
+          </div>
           <div style={cardStyle}>
             <TextV2 style={{ fontSize: 18 }} text="Выгрузка базы данных" />
             <div style={{ height: 6 }} />
