@@ -83,6 +83,9 @@ export const Reports = observer(() => {
               {store.reportType === ReportType.revenue && (
                 <RevenueReportView store={store} />
               )}
+              {store.reportType === ReportType.operations && (
+                <OperationsReportView store={store} />
+              )}
               {store.reportType === ReportType.productivity && (
                 <ProductivityReportView store={store} />
               )}
@@ -386,6 +389,57 @@ const RevenueReportView = observer(({ store }: StoreProps) => {
                   <td style={td}>
                     <OpenOrderLink id={order.id!} />
                   </td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </div>
+      )}
+    </>
+  );
+});
+
+const OperationsReportView = observer(({ store }: StoreProps) => {
+  const report = store.operationsReport;
+  return (
+    <>
+      <div style={{ ...card, maxWidth: 680 }}>
+        <PeriodField store={store} label="Дата создания заказа" />
+        <div style={{ color: muted, fontSize: 13, margin: "8px 0 20px" }}>
+          Обе даты включены. Учитываются все заказы независимо от статуса.
+          Каждый шаг рецепта считается одним отпылом, каждый слив с положительным весом — одним сливом.
+        </div>
+        <SubmitButton
+          store={store}
+          ready={!!store.range.startDate}
+          onClick={store.createOperationsReport}
+        />
+      </div>
+      {report && (
+        <div style={{ ...card, display: "grid", gap: 16, minWidth: 0, gridTemplateColumns: "minmax(0, 1fr)" }}>
+          <TextV2
+            style={{ fontSize: 18 }}
+            text={`Сливы и отпылы за ${formatDate(report.startDate)} — ${formatDate(report.endDate)}`}
+          />
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <Stat label="Заказов" value={String(report.rows.length)} />
+            <Stat label="Сливов" value={String(report.drains)} accent />
+            <Stat label="Отпылов" value={String(report.attempts)} accent />
+          </div>
+          {report.rows.length === 0 ? (
+            <TextV2 color={muted} text="За выбранный период заказов нет" />
+          ) : (
+            <Table headers={["№ заказа", "Создан", "Авто", "Код краски", "Цвет", "Сливов", "Отпылов", ""]}>
+              {report.rows.map(({ order, drains, attempts }) => (
+                <tr key={order.id}>
+                  <td style={td}>{order.id}</td>
+                  <td style={td}>{formatDate(orderDate(order))}</td>
+                  <td style={td}>{order.auto || "—"}</td>
+                  <td style={td}>{order.codePaint || "—"}</td>
+                  <td style={td}>{order.color || "—"}</td>
+                  <td style={td}>{drains}</td>
+                  <td style={td}>{attempts}</td>
+                  <td style={td}><OpenOrderLink id={order.id!} /></td>
                 </tr>
               ))}
             </Table>

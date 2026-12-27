@@ -9,6 +9,7 @@ import { OrdersDbRepository } from "../orders/orders_db_repository";
 import type { OrderViewModel } from "../orders/orders_db_model";
 import type { DateRange } from "../../core/ui/callendar/callendar";
 import {
+  calculateDrainsCost,
   calculateManufactureCostBySteps,
   calculateOrderFinance,
   parseArray,
@@ -26,6 +27,7 @@ export enum ReportType {
   clientOrders = "clientOrders",
   revenue = "revenue",
   carOrders = "carOrders",
+  operations = "operations",
   productivity = "productivity",
 }
 
@@ -43,6 +45,11 @@ export const reportTypes: {
       type: ReportType.revenue,
       title: "Выручка",
       description: "Сумма по всем заказам за период с разбивкой по оплате",
+    },
+    {
+      type: ReportType.operations,
+      title: "Сливы и отпылы",
+      description: "Количество сливов и отпылов по заказам, созданным за выбранный период",
     },
     {
       type: ReportType.productivity,
@@ -78,6 +85,14 @@ export interface RevenueReport {
   cost: number; // себестоимость (компоненты + производство)
   markup: number; // стоймость работ
   byStatus: { status: string; count: number; total: number }[];
+}
+
+interface OperationsReport {
+  startDate: Date;
+  endDate: Date;
+  rows: { order: OrderViewModel; drains: number; attempts: number }[];
+  drains: number;
+  attempts: number;
 }
 
 export interface ProductivityRow {
@@ -139,6 +154,7 @@ export class ReportsStore extends NavigateState {
   range: DateRange = { startDate: null, endDate: null };
   report?: ClientOrdersReport;
   revenueReport?: RevenueReport;
+  operationsReport?: OperationsReport;
   productivityReport?: ProductivityReport;
 
   constructor() {
@@ -147,6 +163,7 @@ export class ReportsStore extends NavigateState {
       allClients: observable.ref,
       report: observable.ref,
       revenueReport: observable.ref,
+      operationsReport: observable.ref,
       productivityReport: observable.ref,
     });
   }
@@ -170,6 +187,7 @@ export class ReportsStore extends NavigateState {
     this.report = undefined;
     this.revenueReport = undefined;
     this.productivityReport = undefined;
+    this.operationsReport = undefined;
   };
 
   setClient = (client: ClientViewModel | undefined) => {
@@ -179,6 +197,7 @@ export class ReportsStore extends NavigateState {
 
   setRange = (range: DateRange) => {
     this.range = range;
+    this.operationsReport = undefined;
   };
 
   // один выбранный день = отчет за этот день
@@ -266,6 +285,37 @@ export class ReportsStore extends NavigateState {
       this.isLoading = false;
     }
   };
+  createOperationsReport = async () => {
+    const period = this.getPeriod();
+    if (!period) return;
+    this.isLoading = true;
+    try {
+      const orders = await this.ordersDbRepository.getOrdersInPeriod(
+        period.startDate,
+        period.endDate,
+      );
+      const rows = orders.map((order) => {
+        const steps = parseArray<ReceptStep>(order.componentsAddInReceptJson);
+        return {
+          order,
+          drains: calculateDrainsCost(steps).length,
+          attempts: calculateManufactureCostBySteps(steps).length,
+        };
+      });
+      this.operationsReport = {
+        ...period,
+        rows,
+        drains: rows.reduce((sum, row) => sum + row.drains, 0),
+        attempts: rows.reduce((sum, row) => sum + row.attempts, 0),
+      };
+    } catch (error) {
+      console.error(error);
+      message.error("Не удалось сформировать отчет");
+    } finally {
+      this.isLoading = false;
+    }
+  };
+
   createProductivityReport = async () => {
     const period = this.getPeriod();
     if (!period) return;
