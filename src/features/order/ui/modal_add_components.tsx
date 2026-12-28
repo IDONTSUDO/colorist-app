@@ -6,6 +6,7 @@ import { TextV2 } from "../../../core/ui/text/text";
 import type { OrderStore } from "../order_store";
 
 export const M: React.FC<{ store: OrderStore }> = observer(({ store }) => {
+  const editing = store.editingComponent;
   return (
     <>
       <ModalV2
@@ -13,6 +14,25 @@ export const M: React.FC<{ store: OrderStore }> = observer(({ store }) => {
         onClose={() => store.closeComponentsModal()}
         children={
           <>
+            {editing && (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <div>
+                  <strong>Замена компонента {editing.number}</strong>
+                  <div>Вес сохранится{editing.draft ? "" : " во всех отпылах и сливах"}.</div>
+                </div>
+                {!editing.draft && (
+                  <Button
+                    type={ButtonType.delete}
+                    text="Удалить из рецепта"
+                    onClick={() => {
+                      if (window.confirm(`Удалить компонент ${editing.number} из всех отпылов и сливов заказа?`)) {
+                        store.changeComponent();
+                      }
+                    }}
+                  />
+                )}
+              </div>
+            )}
             <div
               style={{ display: "flex", width: "75vw", alignItems: "flex-end" }}
             >
@@ -60,7 +80,7 @@ export const M: React.FC<{ store: OrderStore }> = observer(({ store }) => {
                       alignItems: "flex-end",
                     }}
                   >
-                    <InputV3
+                    {!editing && <InputV3
                       label="Вес в рецепте"
                       style={{ width: "max-content" }}
                       //   initialValue={el.id?.toString()}
@@ -68,12 +88,12 @@ export const M: React.FC<{ store: OrderStore }> = observer(({ store }) => {
                       onChange={(val) => {
                         store.updateWeights(Number(val), i);
                       }}
-                    />
+                    />}
                     <Button
                       textStyle={{ position: "relative", top: -3 }}
                       style={{ width: 100, height: 40 }}
-                      onClick={() => store.addComponents(i)}
-                      text="добавить"
+                      onClick={() => editing ? store.changeComponent(el) : store.addComponents(i)}
+                      text={editing ? "Заменить" : "добавить"}
                     />
                   </div>
                 </div>

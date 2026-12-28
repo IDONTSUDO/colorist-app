@@ -13,6 +13,7 @@ import { TextV2 } from "../../core/ui/text/text";
 import { Button, ButtonType } from "../../core/ui/button/Button";
 import { Tabs } from "../../core/ui/tabs/tabs";
 import { Menu } from "../../core/ui/menu/menu";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { Icon, IconType } from "../../core/ui/icon/icon";
 import { ModalV2 } from "../../core/ui/modal/modal";
 import { InputV3 } from "../../core/ui/input/input_v3";
@@ -692,29 +693,44 @@ const OrderScreen = observer(() => {
                                     {store
                                       .getComponentsReceptUniq()
                                       .map((el) => (
-                                        <>
-                                          <div style={{ display: "flex" }}>
+                                          <div key={el.privateNumber} style={{ display: "flex", position: "relative" }}>
+                                            <button
+                                              type="button"
+                                              title={`Заменить или удалить компонент ${el.privateNumber}`}
+                                              aria-label={`Редактировать компонент ${el.privateNumber}`}
+                                              onClick={() => store.editComponent(el.privateNumber)}
+                                              style={{
+                                                position: "absolute",
+                                                right: "100%",
+                                                marginRight: 2,
+                                                top: (CELL_H - 20) / 2,
+                                                boxSizing: "border-box",
+                                                width: 20,
+                                                height: 20,
+                                                display: "grid",
+                                                placeItems: "center",
+                                                cursor: "pointer",
+                                                padding: 0,
+                                                border: "1px solid var(--bd-e2e8f0)",
+                                                borderRadius: 4,
+                                                background: "var(--bg-rgb-240-242-245)",
+                                                color: "var(--tx-rgb-74-85-104)",
+                                              }}
+                                            >
+                                              <EditOutlinedIcon style={{ fontSize: 15 }} />
+                                            </button>
                                             <div
                                               style={{
                                                 ...cellBox,
-                                                border:
-                                                  "1px solid var(--bd-black)  ",
+                                                border: "1px solid var(--bd-black)",
                                                 width: 60,
-                                                backgroundColor:
-                                                  "var(--bg-black)",
+                                                textAlign: "center",
+                                                backgroundColor: "var(--bg-black)",
                                                 color: "white",
                                               }}
                                             >
                                               {el.privateNumber}
                                             </div>
-                                            {/* <div
-                                              style={{
-                                                border: "1px solid",
-                                                width: 60,
-                                              }}
-                                            >
-                                              {el.weight}
-                                            </div> */}
                                             <div
                                               style={{
                                                 ...cellBox,
@@ -729,7 +745,6 @@ const OrderScreen = observer(() => {
                                               ) ?? "-"}
                                             </div>
                                           </div>
-                                        </>
                                       ))}
                                     <EmptyComponentRows
                                       columns={2}
@@ -1735,6 +1750,11 @@ const OrderScreen = observer(() => {
                               </div>
                             </div>
                             <div>
+                              <Button
+                                width={110}
+                                text="заменить"
+                                onClick={() => store.editComponent(el.privateNumber, true)}
+                              />
                               <Button
                                 width={150}
                                 type={ButtonType.delete}

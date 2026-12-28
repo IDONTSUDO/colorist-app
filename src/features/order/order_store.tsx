@@ -1273,7 +1273,99 @@ export class OrderStore extends FormState<OrderViewModel> {
     this.componentsField = number;
     await this.findComponents();
   };
+  editingComponent?: { number: string; draft: boolean } = undefined;
+
+  editComponent = (number: string, draft = false) => {
+    this.editingComponent = { number, draft };
+    this.components = [];
+    this.componentsField = "";
+    this.openComponentsModal();
+  };
+
+  changeComponent = (replacement?: PaintComponentViewModel) => {
+    const target = this.editingComponent;
+    if (!target) return;
+    const matches = (paint: PaintComponentViewModel) =>
+      paint.privateNumber === target.number;
+    const rows = target.draft ? this.newReceptComponents : this.getComponentsReceptUniq();
+    if (!rows.some(matches)) return;
+    if (replacement && rows.some(p => p.privateNumber === replacement.privateNumber)) {
+      message.error("Этот компонент уже есть в рецепте");
+      return;
+    }
+    const replace = (paint: PaintComponentViewModel) =>
+      plainToInstance(PaintComponentViewModel, {
+        id: replacement!.id,
+        privateNumber: replacement!.privateNumber,
+        costPrice: replacement!.costPrice,
+        weight: paint.weight,
+        weightCalcRecept: paint.weightCalcRecept,
+      });
+    const updateRows = (items: PaintComponentViewModel[]) =>
+      replacement ? items.map(p => matches(p) ? replace(p) : p) : items.filter(p => !matches(p));
+
+    if (target.draft) {
+      this.newReceptComponents = updateRows(rows);
+    } else {
+      const steps = this.componentsAddInRecept;
+      if (!replacement && steps.some(step => step.balance.length === 1 && matches(step.balance[0]))) {
+        message.error("В каждом отпыле должен остаться хотя бы один компонент");
+        return;
+      }
+      this.commitHistory();
+      const changes = new Map<number, Map<string, number>>();
+      steps.forEach((step, index) => {
+        const row = step.balance.findIndex(matches);
+        if (row < 0) return;
+        const before = step.getRemainders(this);
+        if (replacement) {
+          step.balance = updateRows(step.balance);
+          step.addingComponents = step.addingComponents.map((item, i) =>
+            i === row && item ? replace(item) : item,
+          );
+          if (step.add && matches(step.add)) step.add = replace(step.add);
+          return;
+        }
+
+        // Для уже перенесённого слива сохраняем фактические граммы остальных красок.
+        if (step.drainAppliedTo != null) {
+          step.drainComponents = step.getDrain().map(item => item.weight);
+        }
+        const manual = step.hasDrainOverrides();
+        step.balance = updateRows(step.balance);
+        before.splice(row, 1);
+        step.addingComponents = step.addingComponents.filter((_, i) => i !== row);
+        step.includedAdding = step.includedAdding?.filter((_, i) => i !== row);
+        step.unsprayed = step.unsprayed?.filter((_, i) => i !== row);
+        step.drainComponents = step.drainComponents?.filter((_, i) => i !== row);
+        step.drainEdited = step.drainEdited?.filter((_, i) => i !== row);
+        if (manual) step.drainWeight = step.drainComponents!.reduce((sum, w) => sum + w, 0);
+        if (step.add && matches(step.add)) {
+          step.add = step.balance[0];
+          step.isAdding = false;
+        }
+        // Нулевая колонка — копия исходного рецепта, первый отпыл начинается с 1.
+        if (index > 1) {
+          const delta = changes.get(step.fromDrain ?? index - 1);
+          if (delta?.size) this.applyComponentWeightChanges(step, delta);
+        }
+        if (index > 0) changes.set(index, this.getRemainderChanges(step, before));
+      });
+      this.addingComponentsTable = updateRows(this.addingComponentsTable);
+      if (steps.some(step => step.drainWeight || step.hasDrainOverrides())) {
+        this.recalculateDrainTotal();
+      } else {
+        this.selectReceptPaintFinal = updateRows(this.selectReceptPaintFinal);
+      }
+      this.historyVersion += 1;
+      this.updateOrder();
+    }
+    this.components = [];
+    this.closeComponentsModal();
+  };
+
   closeComponentsModal = (): void => {
+    this.editingComponent = undefined;
     this.isOpenComponentsModal = false;
     this.notFoundComponentNumber = undefined;
   };
