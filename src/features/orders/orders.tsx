@@ -10,7 +10,7 @@ import { CrudPage } from "../../core/ui/page/crud_page";
 import { useNavigate } from "react-router-dom";
 import { OrderPath } from "../order/order";
 import { isBackgroundOpen, orderTabsStore } from "../order/order_tabs_store";
-import { DatePicker } from "antd";
+import { DatePicker, Modal } from "antd";
 import ruLocale from "antd/es/date-picker/locale/ru_RU";
 import moment from "moment";
 import { SelectV2 } from "../../core/ui/select/select_v2";
@@ -28,6 +28,17 @@ export const Orders = observer(() => {
     <>
       <CrudPage
         feature={OrdersPath}
+        onDeleteRequest={(id) => {
+          Modal.confirm({
+            title: `Удалить заказ №${id}?`,
+            content: "Это действие нельзя отменить.",
+            okText: "Удалить",
+            okButtonProps: { danger: true },
+            cancelText: "Отмена",
+            autoFocusButton: "cancel",
+            onOk: () => store.delete(id),
+          });
+        }}
         searchByField={{
           auto: () => (
             <CarPicker

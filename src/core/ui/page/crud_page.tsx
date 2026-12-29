@@ -54,6 +54,7 @@ export const CrudPage: React.FC<{
   createButton?: boolean;
   searchByField?: { [key: string]: () => React.ReactNode };
   isNeedDelete?: boolean;
+  onDeleteRequest?: (id: number) => void;
   modalStyle?: React.CSSProperties;
   addingColumns?: { name: string; jsx: (el: any) => React.ReactNode }[];
   mappedColumns?: {
@@ -78,6 +79,7 @@ export const CrudPage: React.FC<{
     editableComponent,
     instanceModel,
     isNeedDelete,
+    onDeleteRequest,
     pageName,
     pageActions,
     mappedColumns,
@@ -483,7 +485,9 @@ export const CrudPage: React.FC<{
                             store.modalShow();
                           }
                           if (store.currentMode === CrudMode.delete) {
-                            store.delete(models!.at(index).id);
+                            const id = models!.at(index).id;
+                            if (onDeleteRequest) onDeleteRequest(id);
+                            else store.delete(id);
                           }
                         }}
                         columns={fieldKeys}
